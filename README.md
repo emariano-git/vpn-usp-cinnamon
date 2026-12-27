@@ -1,5 +1,11 @@
 # VPN USP para Cinnamon
 
+[![Versão 1.2.0](https://img.shields.io/badge/vers%C3%A3o-1.2.0-1976d2)](CHANGELOG.md)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-087f63)](LICENSE)
+![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
+
+[English](README.en.md) · [Histórico de versões](CHANGELOG.md)
+
 Interface gráfica para a VPN da USP no Linux Mint Cinnamon com OpenFortiVPN. Projeto independente desenvolvido para o Linux Mint 27. Não é um aplicativo oficial da USP ou da Fortinet.
 
 ![Ícones do lançador, da VPN desconectada, em conexão e conectada](docs/icones-vpn-usp.png)
@@ -10,10 +16,10 @@ O escudo azul identifica o aplicativo. Na bandeja, o traço cinza indica que a V
 
 **[Baixar o instalador da versão 1.2.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/raw/refs/heads/main/release/vpn-usp-cinnamon_1.2.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
 
-Baixe o instalador pelo link acima. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
+Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/raw/refs/heads/main/release/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
 
 ```bash
-sudo apt install ./vpn-usp-cinnamon_1.2.0_all.deb
+sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.2.0_all.deb
 ```
 
 O APT resolve as dependências, inclusive o OpenFortiVPN. O aplicativo gráfico precisa de uma sessão com agente de autenticação do Polkit.
@@ -53,3 +59,7 @@ sudo apt remove vpn-usp-cinnamon
 ```
 
 Esse comando preserva as preferências da conta. Em relatos de problemas, omita senhas, números USP e dados pessoais.
+
+## Licença
+
+[MIT](LICENSE) © 2026 Eduardo Mariano. O OpenFortiVPN é instalado separadamente e mantém sua própria licença.
