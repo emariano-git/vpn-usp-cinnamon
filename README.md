@@ -4,7 +4,7 @@
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
 
-[English](README.en.md) · [Histórico de versões](CHANGELOG.md)
+[English](README.en.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.2.0)
 
 Interface gráfica para a VPN da USP no Linux Mint Cinnamon com OpenFortiVPN. Projeto independente desenvolvido para o Linux Mint 27. Não é um aplicativo oficial da USP ou da Fortinet.
 
@@ -14,9 +14,9 @@ O escudo azul identifica o aplicativo. Na bandeja, o traço cinza indica que a V
 
 ## Instalação
 
-**[Baixar o instalador da versão 1.2.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/raw/refs/heads/main/release/vpn-usp-cinnamon_1.2.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
+**[Baixar o instalador da versão 1.2.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.2.0/vpn-usp-cinnamon_1.2.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
 
-Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/raw/refs/heads/main/release/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
+Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.2.0/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
 
 ```bash
 sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.2.0_all.deb
@@ -25,6 +25,10 @@ sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.2.0_all.deb
 O APT resolve as dependências, inclusive o OpenFortiVPN. O aplicativo gráfico precisa de uma sessão com agente de autenticação do Polkit.
 
 ## Conexão
+
+![Janela do VPN USP em uma sessão virtual GTK com o tema Adwaita escuro.](docs/vpn-usp.png)
+
+*Janela do VPN USP em uma sessão virtual GTK com o tema Adwaita escuro.*
 
 1. Abra **VPN USP (Cinnamon)** no menu e digite seu número USP.
 2. Se estiver na sua conta pessoal do Linux, marque **Lembrar número nesta conta do Linux** se desejar.

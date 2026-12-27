@@ -4,7 +4,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
 
-[Português](README.md) · [Version history in Portuguese](CHANGELOG.md)
+[Português](README.md) · [Version history in Portuguese](CHANGELOG.md) · [Release notes](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.2.0)
 
 Connect to the University of São Paulo VPN from Linux Mint 27 Cinnamon using OpenFortiVPN. This independent project is not affiliated with USP or Fortinet. The application interface is in Portuguese.
 
@@ -14,7 +14,7 @@ The blue shield identifies the launcher. In the system tray, a gray dash means d
 
 ## Install or upgrade
 
-Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/raw/refs/heads/main/release/vpn-usp-cinnamon_1.2.0_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/raw/refs/heads/main/release/SHA256SUMS) into the same directory. If the app is running, choose **Sair** from the tray menu before upgrading. In the download directory, run
+Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.2.0/vpn-usp-cinnamon_1.2.0_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.2.0/SHA256SUMS) into the same directory. If the app is running, choose **Sair** from the tray menu before upgrading. In the download directory, run
 
 ```bash
 sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.2.0_all.deb
@@ -23,6 +23,10 @@ sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.2.0_all.deb
 APT installs dependencies, including OpenFortiVPN. Your desktop session needs a Polkit authentication agent.
 
 ## Connect
+
+![VPN USP running in a virtual GTK session with the dark Adwaita theme.](docs/vpn-usp.png)
+
+*VPN USP running in a virtual GTK session with the dark Adwaita theme.*
 
 1. Launch **VPN USP (Cinnamon)** and enter your USP ID in **Número USP**.
 2. On a personal Linux account, optionally check **Lembrar número nesta conta do Linux** to remember your ID.
