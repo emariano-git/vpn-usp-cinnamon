@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VPN USP (Cinnamon)
+Comment=Conectar à USP e controlar a VPN pela bandeja
+Exec=/usr/bin/vpn-usp-cinnamon
+Icon=vpn-usp-cinnamon
+Terminal=false
+Categories=Network;
+Keywords=USP;VPN;Fortinet;OpenFortiVPN;

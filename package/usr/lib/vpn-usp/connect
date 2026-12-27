@@ -1,0 +1,67 @@
+#!/usr/bin/python3 -I
+import os, sys, fcntl, signal, pty, select, time, termios, re, pathlib
+def emit(msg):
+    print(msg,flush=True)
+
+def run():
+    lock=os.open('/run/vpn-usp-cinnamon.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError: return emit('busy')
+    for p in pathlib.Path('/proc').glob('[0-9]*/comm'):
+        try:
+            if p.read_text().strip()=='openfortivpn': return emit('busy')
+        except OSError: pass
+    if len(sys.argv)!=2 or not re.fullmatch('[0-9]{1,15}',sys.argv[1]):
+        return emit('config')
+    if not os.access('/usr/bin/openfortivpn',os.X_OK): return emit('missing')
+    pid,fd=pty.fork()
+    if pid==0:
+        os.execve('/usr/bin/openfortivpn',['openfortivpn','-c','/dev/null','orion.uspnet.usp.br:31443','-u',sys.argv[1]],
+                  {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C','HOME':'/root'})
+    end=time.monotonic()+30
+    log=b''
+    sent=up=False
+    reason='failed'
+    try:
+        while True:
+            if not up and time.monotonic()>end:
+                return emit('timeout' if sent else 'prompt')
+            ready=select.select([0,fd],[],[],0.15)[0]
+            if 0 in ready: return
+            if fd in ready:
+                try: data=os.read(fd,4096)
+                except OSError: break
+                if not data: break
+                log=(log+data.lower())[-4096:]
+                if sent and not up and re.search(rb'\btunnel\s+is\s+up\b',log):
+                    up=True
+                    emit('up')
+                    log=b''
+                if b'certificate validation' in log: reason='cert'
+                elif b'authenticate' in log or b'permission denied' in log: reason='auth'
+                if up and b'tunnel is down' in log: break
+            if not sent and (b'password' in log or b'passphrase' in log):
+                if termios.tcgetattr(fd)[3] & termios.ECHO: continue
+                emit('password')
+                if not select.select([0],[],[],110)[0]: return emit('timeout')
+                secret=sys.stdin.buffer.readline(1025)
+                if not secret.endswith(b'\n') or len(secret)<2: return
+                os.write(fd,secret)
+                del secret
+                sent=True
+                log=b''
+                end=time.monotonic()+90
+        emit('lost' if up else reason)
+    finally:
+        for sig,tries in [(signal.SIGINT,100),(signal.SIGTERM,40),(signal.SIGKILL,10)]:
+            if os.waitpid(pid,os.WNOHANG)[0]: break
+            os.kill(pid,sig)
+            for _ in range(tries):
+                if os.waitpid(pid,os.WNOHANG)[0]: return
+                time.sleep(.1)
+        os.close(fd)
+if __name__=='__main__':
+    try: run()
+    except FileNotFoundError: emit('config')
+    except BrokenPipeError: pass
+    except Exception: emit('failed')

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<path transform="translate(8 6)" d="M24 0L48 9v15Q48 46 24 56Q0 46 0 24V9Z" fill="#000" opacity=".25"/>
+<g transform="translate(8 4)"><path d="M24 0L48 9v15Q48 46 24 56Q0 46 0 24V9Z" fill="#eb951c"/>
+<path d="M24 0L0 9v15Q0 46 24 56Z" fill="white" opacity=".13"/>
+<path d="M0 9L24 0l24 9v2L24 2 0 11Z" fill="#fff" opacity=".23"/>
+<circle cx="24" cy="29" r="11" fill="none" stroke="white" stroke-width="5" stroke-dasharray="51 19" stroke-linecap="round"/></g></svg>

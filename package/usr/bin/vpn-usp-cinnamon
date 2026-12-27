@@ -1,0 +1,215 @@
+#!/usr/bin/python3 -I
+import gi, threading, subprocess, re, os, tempfile
+from pathlib import Path
+gi.require_version('Gtk','3.0')
+from gi.repository import Gtk,GLib
+GLib.set_application_name('VPN USP')
+messages={'busy':'Já existe uma VPN OpenFortiVPN em execução. Encerre-a antes de conectar.',
+'config':'Digite apenas os algarismos do número USP.',
+'missing':'OpenFortiVPN ausente. Confira a instalação do pacote openfortivpn.',
+'prompt':'O pedido de senha do OpenFortiVPN não foi reconhecido. Verifique a versão instalada.',
+'auth':'Autenticação recusada. Confira o número USP e a senha única.',
+'cert':'Certificado recusado. Verifique a data do computador e consulte a STI.',
+'timeout':'Tempo de conexão esgotado. Tente novamente.',
+'lost':'A conexão com a USP caiu.',
+'failed':'Falha na conexão. Verifique a internet e teste o OpenFortiVPN no terminal.',
+'cancel':'Autorização cancelada ou indisponível.'}
+
+account_file=Path(GLib.get_user_config_dir())/'vpn-usp-cinnamon'/'numero'
+def valid(value):
+    return bool(re.fullmatch('[0-9]{1,15}',value))
+
+def remembered():
+    try: value=account_file.read_text(encoding='ascii').strip()
+    except (OSError,UnicodeError): return ''
+    return value if valid(value) else ''
+
+def remember(value):
+    if not value:
+        account_file.unlink(missing_ok=True)
+        return
+    if not valid(value): raise ValueError()
+    account_file.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=account_file.parent,delete=False) as tmp:
+        tmp.write(value.encode('ascii'))
+    os.replace(tmp.name,account_file)
+
+class VPN(Gtk.Application):
+    proc=None
+    dialog=None
+    stopping=False
+    exiting=False
+    def do_activate(self):
+        if self.props.active_window:
+            self.props.active_window.present()
+            return
+        if hasattr(self,'win'):
+            self.win.present()
+            return
+        self.win=Gtk.ApplicationWindow(application=self,title='VPN USP')
+        self.win.set_icon_name('vpn-usp-cinnamon')
+        self.win.set_resizable(False)
+        self.win.set_position(Gtk.WindowPosition.CENTER)
+        self.win.connect('delete-event',self.close)
+        box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=14,margin=24)
+        self.win.add(box)
+        self.image=Gtk.Image()
+        box.add(self.image)
+        title=Gtk.Label()
+        title.set_markup('<big><b>VPN USP</b></big>')
+        box.add(title)
+        box.add(Gtk.Label(label='Número USP',xalign=0))
+        self.number=Gtk.Entry(placeholder_text='Digite seu número USP',activates_default=True)
+        self.number.set_input_purpose(Gtk.InputPurpose.DIGITS)
+        self.number.set_text(remembered())
+        self.number.connect('changed',self.changed)
+        box.add(self.number)
+        self.save=Gtk.CheckButton(label='Lembrar número nesta conta do Linux')
+        self.save.set_active(bool(self.number.get_text()))
+        self.save.connect('toggled',self.preference)
+        box.add(self.save)
+        self.label=Gtk.Label(label='',wrap=True,max_width_chars=36,justify=Gtk.Justification.CENTER)
+        box.add(self.label)
+        self.button=Gtk.Button()
+        self.button.connect('clicked',self.toggle)
+        box.add(self.button)
+        self.tray=Gtk.StatusIcon()
+        self.tray.connect('activate',lambda *_:self.win.present())
+        self.tray.connect('popup-menu',self.popup)
+        self.tray.set_visible(True)
+        self.status('Desconectada')
+        self.win.show_all()
+        self.button.set_can_default(True)
+        self.button.grab_default()
+        self.number.grab_focus()
+
+    def changed(self,entry):
+        self.updating=True
+        self.save.set_active(bool(entry.get_text()) and entry.get_text()==remembered())
+        self.updating=False
+
+    def preference(self,button):
+        if not getattr(self,'updating',False) and not button.get_active() and not self.proc and self.number.get_text().strip()==remembered():
+            try: remember('')
+            except OSError: self.notify('Não foi possível apagar o número salvo.')
+
+    def status(self,text,mode='off'):
+        icon='vpn-usp-cinnamon-'+mode
+        self.image.set_from_icon_name(icon,Gtk.IconSize.DIALOG)
+        self.tray.set_from_icon_name(icon)
+        self.tray.set_tooltip_text('VPN USP • '+text)
+        self.label.set_text(text)
+        self.button.set_label({'on':'Desconectar','wait':'Cancelar','off':'Conectar'}[mode])
+        self.number.set_sensitive(mode=='off')
+        self.save.set_sensitive(mode=='off')
+        self.button.set_sensitive(not self.stopping)
+
+    def popup(self,icon,button,when):
+        self.menu=Gtk.Menu()
+        for name,fn in [('Abrir VPN USP',lambda *_:self.win.present()),(self.button.get_label(),self.toggle),('Desconectar e sair' if self.proc else 'Sair',self.exit_app)]:
+            item=Gtk.MenuItem(label=name)
+            item.connect('activate',fn)
+            self.menu.append(item)
+        self.menu.show_all()
+        self.menu.popup(None,None,None,None,button,when)
+
+    def close(self,*_):
+        if self.tray.is_embedded(): self.win.hide()
+        elif self.proc: self.win.iconify()
+        else: self.quit()
+        return True
+
+    def exit_app(self,*_):
+        self.exiting=True
+        if self.proc: self.stop()
+        else: self.quit()
+
+    def stop(self):
+        self.stopping=True
+        self.status('Encerrando…','wait')
+        if self.dialog: self.dialog.response(Gtk.ResponseType.CANCEL)
+        try: self.proc.stdin.close()
+        except OSError: pass
+
+    def toggle(self,*_):
+        if self.stopping: return
+        if self.proc: return self.stop()
+        number=self.number.get_text().strip()
+        if not valid(number):
+            self.win.present()
+            self.status(messages['config'])
+            self.number.grab_focus()
+            return
+        self.status('Aguardando autorização do Linux…','wait')
+        try:
+            self.proc=subprocess.Popen(['/usr/bin/pkexec','--disable-internal-agent','/usr/lib/vpn-usp/connect',number],
+                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+        except OSError:
+            self.status(messages['cancel'])
+            return
+        threading.Thread(target=self.watch,args=(self.proc,),daemon=True).start()
+
+    def watch(self,p):
+        result='failed'
+        for line in p.stdout:
+            code=line.decode(errors='replace').strip()
+            if code in messages: result=code
+            elif code in ('password','up'): GLib.idle_add(self.event,p,code)
+        if p.wait() in (126,127): result='cancel'
+        GLib.idle_add(self.done,p,result)
+
+    def notify(self,msg):
+        try: subprocess.Popen(['/usr/bin/notify-send','-i','vpn-usp-cinnamon','VPN USP',msg])
+        except OSError: pass
+
+    def event(self,p,code):
+        if self.proc is not p or self.stopping: return
+        if code=='up':
+            if self.save.get_active():
+                try: remember(self.number.get_text().strip())
+                except OSError: self.notify('Não foi possível salvar o número USP.')
+            self.status('Conectada à rede da USP','on')
+            self.notify('Conectada à rede da USP')
+            if self.tray.is_embedded(): self.win.hide()
+            else: self.win.iconify()
+            return
+        self.status('Aguardando senha única…','wait')
+        d=self.dialog=Gtk.Dialog(title='VPN USP',transient_for=self.win,modal=True)
+        d.add_buttons('Cancelar',Gtk.ResponseType.CANCEL,'Conectar',Gtk.ResponseType.OK)
+        d.set_default_response(Gtk.ResponseType.OK)
+        area=d.get_content_area()
+        area.set_border_width(18)
+        area.set_spacing(10)
+        area.add(Gtk.Label(label='Senha única da USP'))
+        entry=Gtk.Entry(visibility=False,activates_default=True,width_chars=30)
+        entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        area.add(entry)
+        d.show_all()
+        entry.grab_focus()
+        ok=d.run()==Gtk.ResponseType.OK
+        self.dialog=None
+        secret=entry.get_text() if ok else ''
+        entry.set_text('')
+        d.destroy()
+        if self.proc is not p or self.stopping: return
+        if not secret: return self.stop()
+        try:
+            p.stdin.write(secret.encode()+b'\n')
+            p.stdin.flush()
+            self.status('Conectando…','wait')
+        except OSError: pass
+
+    def done(self,p,result):
+        if p is not self.proc: return
+        self.proc=None
+        if self.dialog: self.dialog.response(Gtk.ResponseType.CANCEL)
+        if self.exiting: return self.quit()
+        text='Desconectada' if self.stopping else messages[result]
+        self.stopping=False
+        if not self.save.get_active() and (self.stopping or result=='lost'):
+            self.number.set_text(remembered())
+        self.status(text)
+        self.notify(text)
+        self.win.present()
+
+VPN(application_id='local.cinnamon.VpnUsp').run(None)

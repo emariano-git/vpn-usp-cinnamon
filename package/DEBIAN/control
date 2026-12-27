@@ -1,0 +1,9 @@
+Package: vpn-usp-cinnamon
+Version: 1.2.0
+Architecture: all
+Maintainer: Local <local@localhost>
+Depends: python3, python3-gi, gir1.2-gtk-3.0, openfortivpn, pkexec | policykit-1, libnotify-bin
+Section: net
+Priority: optional
+Description: VPN USP para Cinnamon (cliente independente)
+ Interface GTK para OpenFortiVPN com indicador e controle da conexão.
