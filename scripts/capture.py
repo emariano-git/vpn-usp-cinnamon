@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as profile:
     gi.require_version("Gdk", "3.0")
     from gi.repository import Gdk, Gio, GLib, Gtk
 
-    scenarios = iter([("pt", "dark"), ("en", "light"), ("es", "system")])
+    scenarios = iter([("pt", "light"), ("en", "light"), ("es", "light")])
     finished = []
 
     def select():

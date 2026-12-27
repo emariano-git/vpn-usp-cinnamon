@@ -22,9 +22,9 @@ O APT resolve as dependências, inclusive o OpenFortiVPN. O aplicativo gráfico 
 
 ## Conexão
 
-![VPN USP 1.3.0 em português, tema escuro](docs/vpn-usp.png)
+![VPN USP 1.3.0 em português, tema claro](docs/vpn-usp.png)
 
-A versão estável atualiza a 1.2.0. Caso tenha instalado a beta, encerre-a e abra **VPN USP (Cinnamon)**. As duas versões usam preferências separadas. Se desejar, remova a beta com `sudo apt remove vpn-usp-cinnamon-beta`.
+A versão estável atualiza a 1.2.0.
 
 1. Abra **VPN USP (Cinnamon)** no menu e digite seu número USP.
 2. Se estiver na sua conta pessoal do Linux, marque **Lembrar número nesta conta do Linux** se desejar.

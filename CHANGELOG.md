@@ -2,7 +2,7 @@
 
 ## 1.3.0 · 27 de dezembro de 2026
 
-A versão estável 1.3.0 reúne as melhorias testadas até a Beta 3 para Linux Mint Cinnamon.
+A versão 1.3.0 traz novas opções de idioma, aparência e controle da conexão no Linux Mint Cinnamon.
 
 - Troque entre português, inglês e espanhol pelo menu **Idioma**.
 - Selecione **Opções → Aparência** para usar o padrão do sistema, o tema claro ou o escuro.

@@ -22,7 +22,7 @@ APT installs dependencies, including OpenFortiVPN. Your desktop session needs a 
 
 ![VPN USP 1.3.0 in English, light theme](docs/vpn-usp-en.png)
 
-This package upgrades 1.2.0. The beta has separate preferences. Quit it before using the stable version. To remove the beta later, run `sudo apt remove vpn-usp-cinnamon-beta`.
+This package upgrades 1.2.0.
 
 1. Launch **VPN USP (Cinnamon)**. Select **Language → English** and enter your numeric USP ID.
 2. Optionally select **Remember ID for this Linux account**.

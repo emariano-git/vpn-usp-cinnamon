@@ -1,0 +1,63 @@
+name: Atualizar documentação 1.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/docs-130.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main' && github.repository == 'emariano-git/vpn-usp-cinnamon'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar o instalador e os arquivos do pacote
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 desktop-file-utils xvfb xauth dbus-x11 librsvg2-common libgtk-3-bin hicolor-icon-theme
+          make test deb
+          version=$(sed -n 's/^Version: //p' package/DEBIAN/control)
+          file="vpn-usp-cinnamon_${version}_all.deb"
+          (cd release && sha256sum -c SHA256SUMS && grep -F "  $file" SHA256SUMS)
+          dpkg-deb -R "release/$file" "$RUNNER_TEMP/upload"
+          dpkg-deb -R "dist/$file" "$RUNNER_TEMP/rebuilt"
+          diff -r package "$RUNNER_TEMP/upload"
+          diff -r "$RUNNER_TEMP/rebuilt" "$RUNNER_TEMP/upload"
+          test -x "$RUNNER_TEMP/upload/usr/lib/vpn-usp/connect"
+          test -x "$RUNNER_TEMP/upload/usr/bin/vpn-usp-cinnamon"
+      - name: Verificar a interface em português, inglês e espanhol
+        run: |
+          for group in apps status; do
+            sudo install -d "/usr/share/icons/hicolor/scalable/$group"
+            sudo install -m 644 package/usr/share/icons/hicolor/scalable/$group/*.svg "/usr/share/icons/hicolor/scalable/$group/"
+          done
+          sudo gtk-update-icon-cache -f /usr/share/icons/hicolor
+          timeout 30 xvfb-run -a dbus-run-session -- /usr/bin/python3 scripts/capture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: vpn-usp-*.png
+          if-no-files-found: error
+  publish:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+      - name: Atualizar somente notas e captura em português da versão 1.3.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s vpn-usp-pt.png
+          gh release edit v1.3.0 --notes-file docs/v1.3.0.md
+          gh release upload v1.3.0 vpn-usp-pt.png --clobber

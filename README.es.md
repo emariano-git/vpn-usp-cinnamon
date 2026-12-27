@@ -12,7 +12,7 @@ Cierra la aplicación desde la bandeja. Descarga el [instalador](https://github.
 sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.3.0_all.deb
 ```
 
-El paquete actualiza la versión 1.2.0. La beta conserva sus propias preferencias. Puedes quitarla con `sudo apt remove vpn-usp-cinnamon-beta`.
+El paquete actualiza la versión 1.2.0.
 
 ## Conexión
 
