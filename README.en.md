@@ -20,7 +20,7 @@ APT installs dependencies, including OpenFortiVPN. Your desktop session needs a 
 
 ## Connect
 
-![VPN USP 1.3.0 in English, light theme](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/vpn-usp-en.png)
+![VPN USP 1.3.0 in English, light theme](docs/vpn-usp-en.png)
 
 This package upgrades 1.2.0. The beta has separate preferences. Quit it before using the stable version. To remove the beta later, run `sudo apt remove vpn-usp-cinnamon-beta`.
 

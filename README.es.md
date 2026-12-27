@@ -16,7 +16,7 @@ El paquete actualiza la versión 1.2.0. La beta conserva sus propias preferencia
 
 ## Conexión
 
-![VPN USP en español](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/vpn-usp-es.png)
+![VPN USP en español](docs/vpn-usp-es.png)
 
 1. Abre **VPN USP (Cinnamon)**, elige **Idioma → Español** e introduce tu número USP.
 2. Pulsa **Conectar** y autoriza la operación en la ventana de Linux.
