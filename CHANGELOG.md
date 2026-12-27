@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 1.3.0 · 27 de dezembro de 2026
+
+A versão estável 1.3.0 reúne as melhorias testadas até a Beta 3 para Linux Mint Cinnamon.
+
+- Troque entre português, inglês e espanhol pelo menu **Idioma**.
+- Selecione **Opções → Aparência** para usar o padrão do sistema, o tema claro ou o escuro.
+- Confira a duração da conexão na janela ou na dica do ícone do painel. O escudo acompanha a cor do painel e distingue os estados com um traço, três pontos ou uma marca de confirmação.
+- Controle as notificações de rotina e apague o número salvo em **Opções**. Os alertas de falha permanecem ativos.
+- A solicitação de autorização do Polkit ganhou uma mensagem própria. O aplicativo não passa o número USP nem a senha pela linha de comando.
+- O menu **Sobre** informa a versão, a licença e o endereço do projeto. Para conferir a senha, mantenha pressionado o ícone ao lado do campo.
+
 ## 1.2.0 · 27 de dezembro de 2026
 
 - O lançador, a janela e as notificações usam um escudo azul próprio.

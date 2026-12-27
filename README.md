@@ -1,34 +1,30 @@
 # VPN USP para Cinnamon
 
-[![Versão 1.2.0](https://img.shields.io/badge/vers%C3%A3o-1.2.0-1976d2)](CHANGELOG.md)
+[![Versão 1.3.0](https://img.shields.io/badge/vers%C3%A3o-1.3.0-1976d2)](CHANGELOG.md)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
 
-[English](README.en.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.2.0)
+[English](README.en.md) · [Español](README.es.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.3.0)
 
 Interface gráfica para a VPN da USP no Linux Mint Cinnamon com OpenFortiVPN. Projeto independente desenvolvido para o Linux Mint 27. Não é um aplicativo oficial da USP ou da Fortinet.
 
-![Ícones do lançador, da VPN desconectada, em conexão e conectada](docs/icones-vpn-usp.png)
-
-O escudo azul identifica o aplicativo. Na bandeja, o traço cinza indica que a VPN está desligada, o círculo laranja indica uma operação em andamento e a marca verde confirma a conexão.
-
 ## Instalação
 
-**[Baixar o instalador da versão 1.2.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.2.0/vpn-usp-cinnamon_1.2.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
+**[Baixar o instalador da versão 1.3.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/vpn-usp-cinnamon_1.3.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
 
-Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.2.0/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
+Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
 
 ```bash
-sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.2.0_all.deb
+sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.3.0_all.deb
 ```
 
 O APT resolve as dependências, inclusive o OpenFortiVPN. O aplicativo gráfico precisa de uma sessão com agente de autenticação do Polkit.
 
 ## Conexão
 
-![Janela do VPN USP em uma sessão virtual GTK com o tema Adwaita escuro.](docs/vpn-usp.png)
+![VPN USP 1.3.0 em português, tema escuro](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/vpn-usp-pt.png)
 
-*Janela do VPN USP em uma sessão virtual GTK com o tema Adwaita escuro.*
+A versão estável atualiza a 1.2.0. Caso tenha instalado a beta, encerre-a e abra **VPN USP (Cinnamon)**. As duas versões usam preferências separadas. Se desejar, remova a beta com `sudo apt remove vpn-usp-cinnamon-beta`.
 
 1. Abra **VPN USP (Cinnamon)** no menu e digite seu número USP.
 2. Se estiver na sua conta pessoal do Linux, marque **Lembrar número nesta conta do Linux** se desejar.
@@ -38,11 +34,20 @@ O APT resolve as dependências, inclusive o OpenFortiVPN. O aplicativo gráfico 
 
 A conexão é feita para `orion.uspnet.usp.br:31443`. Para orientações institucionais, consulte a [STI da USP](https://sti.usp.br/conectividade-e-acesso/vpn/).
 
+## Menus e painel
+
+- **Idioma** alterna entre português, inglês e espanhol. A janela de autorização do Linux segue o idioma do sistema.
+- **Opções → Aparência** alterna entre padrão do sistema, claro e escuro. A escolha fica salva por conta.
+- **Opções** permite apagar o número salvo e silenciar notificações de rotina. Os avisos de erro continuam ativos.
+- **Sobre** mostra a versão, a licença e o link do projeto.
+
+O ícone simbólico do XApp acompanha a cor do painel. O traço indica desconexão, os três pontos indicam uma operação em andamento e a marca de confirmação indica conexão. Passe o cursor sobre o ícone para ver o tempo conectado. Sem XApp, o aplicativo recorre ao indicador GTK, cuja aparência depende do ambiente.
+
 ## Privacidade e permissões
 
 A interface roda com as permissões do usuário. O Polkit autoriza o auxiliar instalado em `/usr/lib/vpn-usp/connect`, que inicia o OpenFortiVPN com privilégios administrativos. A VPN pode alterar as rotas e o DNS de todo o computador. O aplicativo impede uma segunda sessão enquanto detecta outra instância do OpenFortiVPN.
 
-A interface envia a senha ao processo por um canal local e não a grava em arquivo. O número USP é passado como argumento e pode ficar visível na lista de processos. Se a opção de lembrar estiver marcada, o número é salvo após a conexão em `$XDG_CONFIG_HOME/vpn-usp-cinnamon/numero` (normalmente em `~/.config`). Desmarque a opção com o número salvo exibido para apagá-lo. O aplicativo ignora o arquivo global de configuração do OpenFortiVPN.
+A interface envia a senha ao processo por um canal local e não a grava em arquivo. O número USP e a senha ficam fora dos argumentos dos processos. Para conferir a senha, mantenha pressionado o ícone no campo de entrada. Se a opção de lembrar estiver marcada, o número é salvo após a conexão em `$XDG_CONFIG_HOME/vpn-usp-cinnamon/numero` (normalmente em `~/.config`). Desmarque a opção com o número salvo exibido para apagá-lo. O aplicativo ignora o arquivo global de configuração do OpenFortiVPN.
 
 ## Testes e empacotamento
 
@@ -54,7 +59,7 @@ make test
 make deb
 ```
 
-O pacote é gerado em `dist/`. Os testes usam credenciais fictícias e simulam o cliente de VPN sem acesso à rede. Eles verificam o fluxo do auxiliar, a validação de números, o bloqueio de sessões simultâneas e as preferências. O comportamento do painel, do Polkit e da conexão real precisa ser conferido no Cinnamon. Mudanças nas mensagens do OpenFortiVPN podem exigir ajustes no reconhecimento do estado.
+O pacote é gerado em `dist/`. Os testes usam credenciais fictícias e simulam o cliente de VPN sem acesso à rede. Eles verificam o fluxo do auxiliar, a validação de números, o bloqueio de sessões simultâneas e as preferências. O GitHub Actions verifica a interface em uma sessão virtual. Os testes automatizados não acessam a rede da USP nem validam o painel real do Cinnamon. Mudanças nas mensagens do OpenFortiVPN podem exigir ajustes no reconhecimento do estado.
 
 ## Desinstalação
 

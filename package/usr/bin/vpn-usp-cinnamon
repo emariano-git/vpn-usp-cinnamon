@@ -1,215 +1,531 @@
 #!/usr/bin/python3 -I
-import gi, threading, subprocess, re, os, tempfile
+"""Independent VPN client for Linux Mint Cinnamon."""
+import os
+import re
+import subprocess
+import tempfile
+import threading
+import time
 from pathlib import Path
-gi.require_version('Gtk','3.0')
-from gi.repository import Gtk,GLib
-GLib.set_application_name('VPN USP')
-messages={'busy':'Já existe uma VPN OpenFortiVPN em execução. Encerre-a antes de conectar.',
-'config':'Digite apenas os algarismos do número USP.',
-'missing':'OpenFortiVPN ausente. Confira a instalação do pacote openfortivpn.',
-'prompt':'O pedido de senha do OpenFortiVPN não foi reconhecido. Verifique a versão instalada.',
-'auth':'Autenticação recusada. Confira o número USP e a senha única.',
-'cert':'Certificado recusado. Verifique a data do computador e consulte a STI.',
-'timeout':'Tempo de conexão esgotado. Tente novamente.',
-'lost':'A conexão com a USP caiu.',
-'failed':'Falha na conexão. Verifique a internet e teste o OpenFortiVPN no terminal.',
-'cancel':'Autorização cancelada ou indisponível.'}
 
-account_file=Path(GLib.get_user_config_dir())/'vpn-usp-cinnamon'/'numero'
-def valid(value):
-    return bool(re.fullmatch('[0-9]{1,15}',value))
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib, Gdk
 
-def remembered():
-    try: value=account_file.read_text(encoding='ascii').strip()
-    except (OSError,UnicodeError): return ''
-    return value if valid(value) else ''
+try:
+    gi.require_version("XApp", "1.0")
+    from gi.repository import XApp
+except (ImportError, ValueError):
+    XApp = None
 
-def remember(value):
+THEMES = ("system", "light", "dark")
+APP = "VPN USP"
+VERSION = "1.3.0"
+ICON = "vpn-usp-cinnamon"
+REPO = "https://github.com/emariano-git/vpn-usp-cinnamon"
+DIR = Path(GLib.get_user_config_dir()) / ICON
+LANGS = {"pt": "Português", "en": "English", "es": "Español"}
+GLib.set_application_name(APP)
+# Keep the three translations together so changes to status messages stay in sync.
+TEXT = {
+    "appearance": ("Aparência", "Appearance", "Apariencia"),
+    "system": ("Padrão do sistema", "System default", "Predeterminado del sistema"),
+    "light": ("Claro", "Light", "Claro"),
+    "dark": ("Escuro", "Dark", "Oscuro"),
+    "language": ("Idioma", "Language", "Idioma"),
+    "options": ("Opções", "Options", "Opciones"),
+    "about": ("Sobre", "About", "Acerca de"),
+    "close": ("Fechar", "Close", "Cerrar"),
+    "version": ("Versão", "Version", "Versión"),
+    "description": ("Cliente independente para a VPN da Universidade de São Paulo. Usa o OpenFortiVPN e o ambiente Cinnamon.",
+                    "Independent client for the University of São Paulo VPN. Uses OpenFortiVPN and the Cinnamon desktop.",
+                    "Cliente independiente para la VPN de la Universidad de São Paulo. Utiliza OpenFortiVPN y el escritorio Cinnamon."),
+    "repo": ("Ver projeto no GitHub", "View project on GitHub", "Ver proyecto en GitHub"),
+    "license": ("Licença MIT", "MIT license", "Licencia MIT"),
+    "number": ("Número USP", "USP ID", "Número USP"),
+    "hint": ("Digite seu número USP", "Enter your USP ID", "Introduce tu número USP"),
+    "save": ("Lembrar número nesta conta do Linux", "Remember ID for this Linux account", "Recordar el número en esta cuenta de Linux"),
+    "forget": ("Esquecer número salvo", "Forget saved ID", "Olvidar el número guardado"),
+    "settings_error": ("Não foi possível salvar as preferências.", "Could not save preferences.", "No se pudieron guardar las preferencias."),
+    "alerts": ("Notificar ao conectar e desconectar", "Notify on connect and disconnect", "Avisar al conectar y desconectar"),
+    "open": ("Abrir VPN USP", "Open VPN USP", "Abrir VPN USP"),
+    "quit": ("Sair", "Quit", "Salir"),
+    "disconnect_quit": ("Desconectar e sair", "Disconnect and quit", "Desconectar y salir"),
+    "on": ("Conectada à rede da USP", "Connected to the USP network", "Conectada a la red de la USP"),
+    "off": ("Desconectada", "Disconnected", "Desconectada"),
+    "connect": ("Conectar", "Connect", "Conectar"),
+    "disconnect": ("Desconectar", "Disconnect", "Desconectar"),
+    "cancel": ("Cancelar", "Cancel", "Cancelar"),
+    "stopping": ("Desconectando…", "Disconnecting…", "Desconectando…"),
+    "authorize": ("Aguardando autorização do Linux…", "Waiting for Linux authorization…", "Esperando la autorización de Linux…"),
+    "waiting": ("Aguardando senha única…", "Waiting for your USP password…", "Esperando la contraseña única…"),
+    "connecting": ("Conectando…", "Connecting…", "Conectando…"),
+    "password": ("Senha única da USP", "USP password", "Contraseña única de la USP"),
+    "reveal": ("Mantenha pressionado para ver a senha", "Hold to show password", "Mantén pulsado para ver la contraseña"),
+    "busy": ("Já existe uma sessão do OpenFortiVPN. Encerre-a antes de conectar.", "OpenFortiVPN is already running. End that session first.", "OpenFortiVPN ya está en uso. Cierra esa sesión antes de conectar."),
+    "config": ("Digite apenas os algarismos do número USP.", "Enter your numeric USP ID.", "Introduce solo los dígitos del número USP."),
+    "missing": ("OpenFortiVPN ausente. Verifique a instalação.", "OpenFortiVPN is missing. Check the installation.", "Falta OpenFortiVPN. Comprueba la instalación."),
+    "prompt": ("Pedido de senha não reconhecido. Confira a versão do OpenFortiVPN.", "Password prompt not recognized. Check the OpenFortiVPN version.", "Solicitud de contraseña no reconocida. Comprueba la versión de OpenFortiVPN."),
+    "auth": ("Acesso recusado. Confira o número USP e a senha.", "Access denied. Check your USP ID and password.", "Acceso denegado. Comprueba tu número USP y contraseña."),
+    "cert": ("Certificado recusado. Verifique a data do computador e consulte a STI.", "Certificate rejected. Check your system date and contact USP IT.", "Certificado rechazado. Comprueba la fecha del equipo y consulta a la STI."),
+    "timeout": ("Tempo esgotado. Tente novamente.", "Connection timed out. Try again.", "Tiempo de espera agotado. Inténtalo de nuevo."),
+    "lost": ("A conexão com a USP caiu.", "Connection to USP lost.", "Se perdió la conexión con la USP."),
+    "failed": ("Falha na conexão. Verifique sua internet e tente novamente.", "Connection failed. Check your internet and try again.", "Error de conexión. Comprueba tu conexión a internet e inténtalo de nuevo."),
+    "denied": ("Autorização do Linux cancelada ou indisponível.", "Linux authorization canceled or unavailable.", "Autorización de Linux cancelada o no disponible."),
+}
+ERRORS = set("busy config missing prompt auth cert timeout lost failed denied".split())
+WAIT = {"authorize", "waiting", "connecting", "stopping"}
+
+
+def read_pref(name):
+    try:
+        return (DIR / name).read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        return ""
+
+
+def write_pref(name, value):
+    path = DIR / name
     if not value:
-        account_file.unlink(missing_ok=True)
+        path.unlink(missing_ok=True)
         return
-    if not valid(value): raise ValueError()
-    account_file.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=account_file.parent,delete=False) as tmp:
-        tmp.write(value.encode('ascii'))
-    os.replace(tmp.name,account_file)
+    DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=DIR, delete=False) as tmp:
+        tmp.write(value.encode("ascii"))
+    os.replace(tmp.name, path)
+
+
+def language():
+    chosen = read_pref("language")
+    if chosen in LANGS:
+        return chosen
+    for locale in GLib.get_language_names():
+        if locale[:2] in LANGS:
+            return locale[:2]
+    return "pt"
+
+
+def valid(number):
+    return bool(re.fullmatch("[0-9]{1,15}", number))
+
+
+def elapsed(seconds):
+    minutes, seconds = divmod(max(0, int(seconds)), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
 
 class VPN(Gtk.Application):
-    proc=None
-    dialog=None
-    stopping=False
-    exiting=False
+    proc = dialog = started = None
+    stopping = exiting = False
+    state = "off"
+
+    def tr(self, key):
+        return TEXT[key][tuple(LANGS).index(self.lang)]
+
+    def store(self, name, value):
+        try:
+            write_pref(name, value)
+            return True
+        except OSError:
+            self.notify("settings_error")
+            return False
+
     def do_activate(self):
-        if self.props.active_window:
-            self.props.active_window.present()
+        if hasattr(self, "win"):
+            (self.get_active_window() or self.win).present()
             return
-        if hasattr(self,'win'):
-            self.win.present()
-            return
-        self.win=Gtk.ApplicationWindow(application=self,title='VPN USP')
-        self.win.set_icon_name('vpn-usp-cinnamon')
-        self.win.set_resizable(False)
+        self.lang = language()
+        self.theme = read_pref("theme")
+        if self.theme not in THEMES:
+            self.theme = "system"
+        self.apply_theme()
+        self.alerts = read_pref("alerts") != "0"
+        self.win = Gtk.ApplicationWindow(application=self, title=APP, resizable=False)
+        self.win.set_icon_name(ICON)
         self.win.set_position(Gtk.WindowPosition.CENTER)
-        self.win.connect('delete-event',self.close)
-        box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=14,margin=24)
-        self.win.add(box)
-        self.image=Gtk.Image()
+        self.win.connect("delete-event", self.close)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.win.add(root)
+        self.bar = Gtk.MenuBar()
+        root.add(self.bar)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=22)
+        root.add(box)
+        self.image = Gtk.Image()
         box.add(self.image)
-        title=Gtk.Label()
-        title.set_markup('<big><b>VPN USP</b></big>')
+        title = Gtk.Label()
+        title.set_markup("<big><b>VPN USP</b></big>  <small>1.3.0</small>")
         box.add(title)
-        box.add(Gtk.Label(label='Número USP',xalign=0))
-        self.number=Gtk.Entry(placeholder_text='Digite seu número USP',activates_default=True)
-        self.number.set_input_purpose(Gtk.InputPurpose.DIGITS)
-        self.number.set_text(remembered())
-        self.number.connect('changed',self.changed)
-        box.add(self.number)
-        self.save=Gtk.CheckButton(label='Lembrar número nesta conta do Linux')
-        self.save.set_active(bool(self.number.get_text()))
-        self.save.connect('toggled',self.preference)
-        box.add(self.save)
-        self.label=Gtk.Label(label='',wrap=True,max_width_chars=36,justify=Gtk.Justification.CENTER)
+        self.label = Gtk.Label(wrap=True, max_width_chars=35, justify=Gtk.Justification.CENTER)
         box.add(self.label)
-        self.button=Gtk.Button()
-        self.button.connect('clicked',self.toggle)
+        box.add(Gtk.Separator())
+        self.field = Gtk.Label(xalign=0)
+        box.add(self.field)
+        self.number = Gtk.Entry(activates_default=True, width_chars=32)
+        self.number.set_input_purpose(Gtk.InputPurpose.DIGITS)
+        self.field.set_mnemonic_widget(self.number)
+        box.add(self.number)
+        self.save = Gtk.CheckButton()
+        box.add(self.save)
+        self.button = Gtk.Button(can_default=True)
+        self.button.get_style_context().add_class("suggested-action")
+        self.button.connect("clicked", self.toggle)
         box.add(self.button)
-        self.tray=Gtk.StatusIcon()
-        self.tray.connect('activate',lambda *_:self.win.present())
-        self.tray.connect('popup-menu',self.popup)
+        self.init_tray()
+        self.build_menu()
+        self.number.connect("changed", self.changed)
+        self.save.connect("toggled", self.preference)
+        self.number.set_text(self.saved())
+        self.refresh()
         self.tray.set_visible(True)
-        self.status('Desconectada')
         self.win.show_all()
-        self.button.set_can_default(True)
         self.button.grab_default()
         self.number.grab_focus()
+        GLib.timeout_add_seconds(1, self.tick)
 
-    def changed(self,entry):
-        self.updating=True
-        self.save.set_active(bool(entry.get_text()) and entry.get_text()==remembered())
-        self.updating=False
+    def saved(self):
+        value = read_pref("numero")
+        return value if valid(value) else ""
 
-    def preference(self,button):
-        if not getattr(self,'updating',False) and not button.get_active() and not self.proc and self.number.get_text().strip()==remembered():
-            try: remember('')
-            except OSError: self.notify('Não foi possível apagar o número salvo.')
+    def changed(self, entry):
+        self.updating = True
+        self.save.set_active(bool(entry.get_text()) and entry.get_text() == self.saved())
+        self.updating = False
+        if self.state in ERRORS:
+            self.status("off")
 
-    def status(self,text,mode='off'):
-        icon='vpn-usp-cinnamon-'+mode
-        self.image.set_from_icon_name(icon,Gtk.IconSize.DIALOG)
-        self.tray.set_from_icon_name(icon)
-        self.tray.set_tooltip_text('VPN USP • '+text)
-        self.label.set_text(text)
-        self.button.set_label({'on':'Desconectar','wait':'Cancelar','off':'Conectar'}[mode])
-        self.number.set_sensitive(mode=='off')
-        self.save.set_sensitive(mode=='off')
+    def preference(self, button):
+        if not getattr(self, "updating", False) and not button.get_active() and self.number.get_text() == self.saved():
+            self.store("numero", "")
+            self.forget.set_sensitive(bool(self.saved()))
+
+    def forget_saved(self, *_):
+        if self.proc:
+            return
+        old = self.saved()
+        if self.store("numero", ""):
+            if self.number.get_text() == old:
+                self.number.set_text("")
+            self.refresh()
+
+    def build_menu(self):
+        self.lang_item = Gtk.MenuItem()
+        self.bar.append(self.lang_item)
+        menu = Gtk.Menu()
+        self.lang_item.set_submenu(menu)
+        group = None
+        self.choices = {}
+        for code, name in LANGS.items():
+            item = Gtk.RadioMenuItem.new_with_label_from_widget(group, name)
+            group = item
+            item.set_active(code == self.lang)
+            item.connect("toggled", self.choose, code)
+            self.choices[code] = item
+            menu.append(item)
+        menu.show_all()
+        self.options = Gtk.MenuItem()
+        self.bar.append(self.options)
+        menu = Gtk.Menu()
+        self.options.set_submenu(menu)
+        self.appearance = Gtk.MenuItem()
+        menu.append(self.appearance)
+        theme_menu = Gtk.Menu()
+        self.appearance.set_submenu(theme_menu)
+        self.theme_items = {}
+        group = None
+        for key in THEMES:
+            item = Gtk.RadioMenuItem.new_with_label_from_widget(group, self.tr(key))
+            group = item
+            item.set_active(key == self.theme)
+            self.theme_items[key] = item
+            theme_menu.append(item)
+        for key, item in self.theme_items.items():
+            item.connect("toggled", self.choose_theme, key)
+        theme_menu.show_all()
+        menu.append(Gtk.SeparatorMenuItem())
+        self.alert = Gtk.CheckMenuItem()
+        self.alert.set_active(self.alerts)
+        self.alert.connect("toggled", self.change_alerts)
+        menu.append(self.alert)
+        self.forget = Gtk.MenuItem()
+        self.forget.connect("activate", self.forget_saved)
+        menu.append(self.forget)
+        menu.append(Gtk.SeparatorMenuItem())
+        self.leave = Gtk.MenuItem()
+        self.leave.connect("activate", self.exit_app)
+        menu.append(self.leave)
+        menu.show_all()
+        self.about_item = Gtk.MenuItem()
+        self.about_item.connect("activate", self.about)
+        self.bar.append(self.about_item)
+
+    def apply_theme(self):
+        # Process-local GTK settings. Release both overrides when following Cinnamon.
+        settings = Gtk.Settings.get_default()
+        with settings.freeze_notify():
+            if self.theme == "system":
+                settings.reset_property("gtk-theme-name")
+                settings.reset_property("gtk-application-prefer-dark-theme")
+            else:
+                settings.set_property("gtk-theme-name", "Adwaita")
+                settings.set_property("gtk-application-prefer-dark-theme", self.theme == "dark")
+
+    def choose_theme(self, item, key):
+        if item.get_active() and key != self.theme:
+            self.theme = key
+            self.apply_theme()
+            self.store("theme", key)
+
+    def choose(self, item, code):
+        if item.get_active() and self.lang != code:
+            self.lang = code
+            self.store("language", code)
+            self.refresh()
+
+    def change_alerts(self, item):
+        self.alerts = item.get_active()
+        self.store("alerts", str(int(self.alerts)))
+
+    def about(self, *_):
+        d = Gtk.Dialog(title=self.tr("about") + " · " + APP, transient_for=self.win,
+                       modal=True, destroy_with_parent=True, resizable=False)
+        d.add_button(self.tr("close"), Gtk.ResponseType.CLOSE)
+        box = d.get_content_area()
+        box.set_border_width(20)
+        box.set_spacing(9)
+        box.add(Gtk.Image.new_from_icon_name(ICON, Gtk.IconSize.DIALOG))
+        title = Gtk.Label()
+        title.set_markup("<big><b>VPN USP Cinnamon</b></big>")
+        box.add(title)
+        box.add(Gtk.Label(label=self.tr("version") + " " + VERSION))
+        box.add(Gtk.Label(label=self.tr("description"), wrap=True, max_width_chars=38,
+                          justify=Gtk.Justification.CENTER))
+        box.add(Gtk.Label(label="© 2026 Eduardo Mariano"))
+        for key, url in (("repo", REPO), ("license", REPO + "/blob/main/LICENSE")):
+            box.add(Gtk.LinkButton.new_with_label(url, self.tr(key)))
+        d.connect("response", lambda window, *_: window.destroy())
+        d.show_all()
+        return d
+
+    def refresh(self):
+        for widget, key in ((self.lang_item, "language"), (self.options, "options"),
+                            (self.about_item, "about"), (self.field, "number"),
+                            (self.save, "save"), (self.alert, "alerts"), (self.forget, "forget")):
+            widget.set_label(self.tr(key))
+        self.appearance.set_label(self.tr("appearance"))
+        for key, item in self.theme_items.items():
+            item.set_label(self.tr(key))
+        self.number.set_placeholder_text(self.tr("hint"))
+        self.status(self.state)
+
+    def status(self, key):
+        self.state = key
+        mode = "wait" if key in WAIT else "on" if key == "on" else "off"
+        if mode != "on":
+            self.started = None
+        icon = ICON + "-" + mode
+        self.image.set_from_icon_name(icon, Gtk.IconSize.DIALOG)
+        # Let the panel's symbolic palette determine the foreground color.
+        symbolic = icon + "-symbolic"
+        if self.native_tray:
+            self.tray.set_icon_name(symbolic)
+        else:
+            self.tray.set_from_icon_name(symbolic)
+        self.update_text()
+        self.button.set_label(self.tr({"on": "disconnect", "wait": "cancel", "off": "connect"}[mode]))
+        self.number.set_sensitive(mode == "off")
+        self.save.set_sensitive(mode == "off")
+        self.forget.set_sensitive(mode == "off" and bool(self.saved()))
+        self.leave.set_label(self.tr("disconnect_quit" if self.proc else "quit"))
         self.button.set_sensitive(not self.stopping)
+        for item, text in zip(self.tray_items, (self.tr("open"), self.button.get_label(),
+                                               self.tr("about"), self.leave.get_label())):
+            item.set_label(text)
+        self.tray_items[1].set_sensitive(not self.stopping)
 
-    def popup(self,icon,button,when):
-        self.menu=Gtk.Menu()
-        for name,fn in [('Abrir VPN USP',lambda *_:self.win.present()),(self.button.get_label(),self.toggle),('Desconectar e sair' if self.proc else 'Sair',self.exit_app)]:
-            item=Gtk.MenuItem(label=name)
-            item.connect('activate',fn)
-            self.menu.append(item)
-        self.menu.show_all()
-        self.menu.popup(None,None,None,None,button,when)
+    def update_text(self):
+        msg = self.tr(self.state)
+        if self.started is not None:
+            msg += " · " + elapsed(time.monotonic() - self.started)
+        self.label.set_text(msg)
+        self.tray.set_tooltip_text(APP + " · " + msg)
 
-    def close(self,*_):
-        if self.tray.is_embedded(): self.win.hide()
-        elif self.proc: self.win.iconify()
-        else: self.quit()
+    def tick(self):
+        if self.started is not None:
+            self.update_text()
         return True
 
-    def exit_app(self,*_):
-        self.exiting=True
-        if self.proc: self.stop()
-        else: self.quit()
+    def init_tray(self):
+        self.menu = Gtk.Menu()
+        self.tray_items = []
+        for callback in (lambda *_: self.activate(), self.toggle, self.about, self.exit_app):
+            item = Gtk.MenuItem()
+            item.connect("activate", callback)
+            self.menu.append(item)
+            self.tray_items.append(item)
+        self.menu.show_all()
+        self.native_tray = XApp is not None and hasattr(XApp, "StatusIcon")
+        if self.native_tray:
+            self.tray = XApp.StatusIcon.new()
+            self.tray.set_name(ICON)
+            self.tray.set_secondary_menu(self.menu)
+        else:
+            self.tray = Gtk.StatusIcon()
+            self.tray.connect("popup-menu", self.popup)
+        self.tray.connect("activate", lambda *_: self.activate())
+
+    def tray_available(self):
+        if self.native_tray:
+            return self.tray.get_state() != XApp.StatusIconState.NO_SUPPORT
+        return self.tray.is_embedded()
+
+    def popup(self, icon, button, when):
+        self.menu.popup(None, None, None, None, button, when)
+
+    def close(self, *_):
+        if self.tray_available():
+            self.win.hide()
+        elif self.proc:
+            self.win.iconify()
+        else:
+            self.quit()
+        return True
+
+    def exit_app(self, *_):
+        self.exiting = True
+        if self.proc:
+            self.stop()
+        else:
+            self.quit()
 
     def stop(self):
-        self.stopping=True
-        self.status('Encerrando…','wait')
-        if self.dialog: self.dialog.response(Gtk.ResponseType.CANCEL)
-        try: self.proc.stdin.close()
-        except OSError: pass
+        self.stopping = True
+        self.status("stopping")
+        if self.dialog:
+            self.dialog.response(Gtk.ResponseType.CANCEL)
+        try:
+            self.proc.stdin.close()
+        except OSError:
+            pass
 
-    def toggle(self,*_):
-        if self.stopping: return
-        if self.proc: return self.stop()
-        number=self.number.get_text().strip()
+    def toggle(self, *_):
+        if self.stopping:
+            return
+        if self.proc:
+            return self.stop()
+        number = self.number.get_text().strip()
         if not valid(number):
             self.win.present()
-            self.status(messages['config'])
+            self.status("config")
             self.number.grab_focus()
             return
-        self.status('Aguardando autorização do Linux…','wait')
         try:
-            self.proc=subprocess.Popen(['/usr/bin/pkexec','--disable-internal-agent','/usr/lib/vpn-usp/connect',number],
-                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            self.proc = subprocess.Popen(
+                ["/usr/bin/pkexec", "--disable-internal-agent", "/usr/lib/vpn-usp/connect"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         except OSError:
-            self.status(messages['cancel'])
+            self.status("denied")
             return
-        threading.Thread(target=self.watch,args=(self.proc,),daemon=True).start()
+        self.status("authorize")
+        threading.Thread(target=self.watch, args=(self.proc,), daemon=True).start()
 
-    def watch(self,p):
-        result='failed'
+    def watch(self, p):
+        result = "failed"
         for line in p.stdout:
-            code=line.decode(errors='replace').strip()
-            if code in messages: result=code
-            elif code in ('password','up'): GLib.idle_add(self.event,p,code)
-        if p.wait() in (126,127): result='cancel'
-        GLib.idle_add(self.done,p,result)
+            code = line.decode(errors="replace").strip()
+            if code in ERRORS:
+                result = code
+            elif code in ("account", "password", "up"):
+                GLib.idle_add(self.event, p, code)
+        if p.wait() in (126, 127):
+            result = "denied"
+        GLib.idle_add(self.done, p, result)
 
-    def notify(self,msg):
-        try: subprocess.Popen(['/usr/bin/notify-send','-i','vpn-usp-cinnamon','VPN USP',msg])
-        except OSError: pass
-
-    def event(self,p,code):
-        if self.proc is not p or self.stopping: return
-        if code=='up':
-            if self.save.get_active():
-                try: remember(self.number.get_text().strip())
-                except OSError: self.notify('Não foi possível salvar o número USP.')
-            self.status('Conectada à rede da USP','on')
-            self.notify('Conectada à rede da USP')
-            if self.tray.is_embedded(): self.win.hide()
-            else: self.win.iconify()
+    def notify(self, key):
+        if not self.alerts and key in ("on", "off"):
             return
-        self.status('Aguardando senha única…','wait')
-        d=self.dialog=Gtk.Dialog(title='VPN USP',transient_for=self.win,modal=True)
-        d.add_buttons('Cancelar',Gtk.ResponseType.CANCEL,'Conectar',Gtk.ResponseType.OK)
+        try:
+            subprocess.Popen(["/usr/bin/notify-send", "-i", ICON, APP, self.tr(key)])
+        except OSError:
+            pass
+
+    def event(self, p, code):
+        if self.proc is not p or self.stopping:
+            return
+        if code == "account":
+            # Only send the account through the private pipe after authorization.
+            try:
+                p.stdin.write(self.number.get_text().strip().encode("ascii") + b"\n")
+                p.stdin.flush()
+            except OSError:
+                pass
+            return
+        if code == "up":
+            if self.save.get_active():
+                self.store("numero", self.number.get_text().strip())
+            self.started = time.monotonic()
+            self.status("on")
+            self.notify("on")
+            if self.tray_available():
+                self.win.hide()
+            else:
+                self.win.iconify()
+            return
+        self.status("waiting")
+        self.win.present()
+        d = self.dialog = Gtk.Dialog(title=APP, transient_for=self.win, modal=True)
+        d.add_buttons(self.tr("cancel"), Gtk.ResponseType.CANCEL, self.tr("connect"), Gtk.ResponseType.OK)
         d.set_default_response(Gtk.ResponseType.OK)
-        area=d.get_content_area()
+        area = d.get_content_area()
         area.set_border_width(18)
         area.set_spacing(10)
-        area.add(Gtk.Label(label='Senha única da USP'))
-        entry=Gtk.Entry(visibility=False,activates_default=True,width_chars=30)
+        area.add(Gtk.Label(label=self.tr("password")))
+        entry = Gtk.Entry(visibility=False, activates_default=True, width_chars=30)
         entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic")
+        entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, self.tr("reveal"))
+        entry.connect("icon-press", lambda e, *_: e.set_visibility(True))
+        entry.connect("icon-release", lambda e, *_: e.set_visibility(False))
+        entry.connect("focus-out-event", lambda e, *_: e.set_visibility(False))
+        entry.connect("leave-notify-event", lambda e, *_: e.set_visibility(False))
+        entry.connect("changed", lambda e: d.set_response_sensitive(Gtk.ResponseType.OK, bool(e.get_text())))
+        d.set_response_sensitive(Gtk.ResponseType.OK, False)
         area.add(entry)
         d.show_all()
         entry.grab_focus()
-        ok=d.run()==Gtk.ResponseType.OK
-        self.dialog=None
-        secret=entry.get_text() if ok else ''
-        entry.set_text('')
+        ok = d.run() == Gtk.ResponseType.OK
+        self.dialog = None
+        secret = entry.get_text() if ok else ""
+        entry.set_text("")
         d.destroy()
-        if self.proc is not p or self.stopping: return
-        if not secret: return self.stop()
+        if self.proc is not p or self.stopping:
+            return
+        if not secret:
+            return self.stop()
         try:
-            p.stdin.write(secret.encode()+b'\n')
+            p.stdin.write(secret.encode() + b"\n")
             p.stdin.flush()
-            self.status('Conectando…','wait')
-        except OSError: pass
+            self.status("connecting")
+        except OSError:
+            pass
 
-    def done(self,p,result):
-        if p is not self.proc: return
-        self.proc=None
-        if self.dialog: self.dialog.response(Gtk.ResponseType.CANCEL)
-        if self.exiting: return self.quit()
-        text='Desconectada' if self.stopping else messages[result]
-        self.stopping=False
-        if not self.save.get_active() and (self.stopping or result=='lost'):
-            self.number.set_text(remembered())
-        self.status(text)
-        self.notify(text)
+    def done(self, p, result):
+        if p is not self.proc:
+            return
+        self.proc = None
+        if self.dialog:
+            self.dialog.response(Gtk.ResponseType.CANCEL)
+        if self.exiting:
+            self.quit()
+            return
+        key = "off" if self.stopping else result
+        self.stopping = False
+        if not self.save.get_active() and key in ("off", "lost"):
+            self.number.set_text(self.saved())
+        self.status(key)
+        self.notify(key)
         self.win.present()
 
-VPN(application_id='local.cinnamon.VpnUsp').run(None)
+
+if __name__ == "__main__":
+    VPN(application_id="local.cinnamon.VpnUsp").run(None)

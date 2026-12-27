@@ -10,19 +10,25 @@ for a,b in [('/run/vpn-usp-cinnamon.lock','mock.lock'),('/usr/bin/openfortivpn',
     code=code.replace(a,str(root/b))
 (root/'simulate').write_text(code)
 def run(number='123456'):
-    return sp.Popen(['/usr/bin/python3','-I',str(root/'simulate'),number],stdin=sp.PIPE,stdout=sp.PIPE,text=True)
+    p=sp.Popen(['/usr/bin/python3','-I',str(root/'simulate')],stdin=sp.PIPE,stdout=sp.PIPE,text=True)
+    if number!='busy':
+        check(p,'account')
+        p.stdin.write(number+'\n')
+        p.stdin.flush()
+    return p
 def check(p,s):
     r=p.stdout.readline().strip()
     print(r,flush=True)
     assert r==s
 check(run('123abc'),'config')
 check(run(''),'config')
+check(run('1'*16),'config')
 a=run()
 check(a,'password')
 a.stdin.write('simulacao\n')
 a.stdin.flush()
 check(a,'up')
-check(run(),'busy')
+check(run('busy'),'busy')
 a.stdin.close()
 assert a.wait(timeout=4)==0
 b=run('987654')

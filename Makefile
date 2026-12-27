@@ -2,6 +2,7 @@ VERSION := $(shell sed -n 's/^Version: //p' package/DEBIAN/control)
 .PHONY: test deb
 test:
 	desktop-file-validate package/usr/share/applications/*.desktop
+	/usr/bin/python3 tests/package.py
 	timeout 20 /usr/bin/python3 tests/connection.py
 	/usr/bin/python3 tests/preferences.py
 

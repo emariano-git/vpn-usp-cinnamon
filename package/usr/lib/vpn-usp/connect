@@ -11,12 +11,24 @@ def run():
         try:
             if p.read_text().strip()=='openfortivpn': return emit('busy')
         except OSError: pass
-    if len(sys.argv)!=2 or not re.fullmatch('[0-9]{1,15}',sys.argv[1]):
+    if len(sys.argv) != 1: return emit('config')
+    emit('account')
+    if not select.select([0], [], [], 30)[0]: return emit('timeout')
+    number = sys.stdin.buffer.readline(17)
+    if not re.fullmatch(rb'[0-9]{1,15}\n', number):
         return emit('config')
     if not os.access('/usr/bin/openfortivpn',os.X_OK): return emit('missing')
     pid,fd=pty.fork()
     if pid==0:
-        os.execve('/usr/bin/openfortivpn',['openfortivpn','-c','/dev/null','orion.uspnet.usp.br:31443','-u',sys.argv[1]],
+        # Anonymous, root-only configuration, with no account or password in argv.
+        cfg = os.memfd_create('vpn-usp', os.MFD_ALLOW_SEALING)
+        os.fchmod(cfg, 0o600)
+        os.write(cfg, b'username = ' + number)
+        os.lseek(cfg, 0, os.SEEK_SET)
+        fcntl.fcntl(cfg, fcntl.F_ADD_SEALS, fcntl.F_SEAL_WRITE | fcntl.F_SEAL_SHRINK |
+                    fcntl.F_SEAL_GROW | fcntl.F_SEAL_SEAL)
+        os.set_inheritable(cfg, True)
+        os.execve('/usr/bin/openfortivpn',['openfortivpn','-c',f'/proc/self/fd/{cfg}','orion.uspnet.usp.br:31443'],
                   {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C','HOME':'/root'})
     end=time.monotonic()+30
     log=b''

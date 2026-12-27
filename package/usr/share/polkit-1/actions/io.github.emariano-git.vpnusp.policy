@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "https://specifications.freedesktop.org/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>VPN USP</vendor>
+  <vendor_url>https://github.com/emariano-git/vpn-usp-cinnamon</vendor_url>
+  <icon_name>vpn-usp-cinnamon</icon_name>
+  <action id="io.github.emariano-git.vpnusp.connect">
+    <description>Connect to the USP VPN</description>
+    <description xml:lang="pt">Conectar à VPN da USP</description>
+    <description xml:lang="pt_BR">Conectar à VPN da USP</description>
+    <description xml:lang="es">Conectarse a la VPN de la USP</description>
+    <message>Authenticate to connect to the USP VPN.</message>
+    <message xml:lang="pt">Autentique-se para conectar à VPN da USP.</message>
+    <message xml:lang="pt_BR">Autentique-se para conectar à VPN da USP.</message>
+    <message xml:lang="es">Autentícate para conectarte a la VPN de la USP.</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/vpn-usp/connect</annotate>
+  </action>
+</policyconfig>

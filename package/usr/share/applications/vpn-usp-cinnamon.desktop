@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=VPN USP (Cinnamon)
-Comment=Conectar à USP e controlar a VPN pela bandeja
+Comment=Connect to the USP network
+Comment[pt]=Conectar à rede da USP
+Comment[es]=Conectarse a la red de la USP
 Exec=/usr/bin/vpn-usp-cinnamon
 Icon=vpn-usp-cinnamon
 Terminal=false
