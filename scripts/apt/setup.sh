@@ -4,9 +4,45 @@ set -euo pipefail
 umask 077
 [[ $EUID != 0 && -z ${GITHUB_ACTIONS:-} ]] || exit 1
 repo=emariano-git/vpn-usp-cinnamon
-export GH_HOST=github.com
-gh auth status --hostname github.com >/dev/null 2>&1 || gh auth login --hostname github.com --web --git-protocol https
-[[ $(gh api "repos/$repo" --jq '.permissions.admin') == true ]] || { echo 'É necessário administrar o projeto.' >&2; exit 1; }
+export GH_HOST=github.com NO_COLOR=1
+owner=${repo%%/*}
+case ${1:-} in
+  --login)
+    # Ignore token overrides for this process only. Keep existing accounts.
+    unset GH_TOKEN GITHUB_TOKEN
+    echo "No navegador, autorize a conta $owner."
+    gh auth login --hostname github.com --web --git-protocol https
+    ;;
+  '') gh auth status --hostname github.com >/dev/null 2>&1 || gh auth login --hostname github.com --web --git-protocol https ;;
+  *) echo "Uso: bash $0 [--login]" >&2; exit 2 ;;
+esac
+retry() {
+  echo "Para autenticar novamente: bash $0 --login" >&2
+  exit 1
+}
+login=$(gh api user --jq .login) || retry
+echo "Conta do GitHub CLI: $login"
+if [[ -n ${GH_TOKEN:-} || -n ${GITHUB_TOKEN:-} ]]; then
+  echo 'A autenticação está usando um token do ambiente.'
+fi
+# Read explicit strings rather than comparing the CLI rendering of booleans.
+access=$(gh api "repos/$repo" --jq 'if .permissions.admin == true then "ADMIN" elif .permissions.admin == false then "DENIED" else "UNKNOWN" end') || {
+  echo "Falha ao consultar $repo. Veja o erro do GitHub acima." >&2
+  exit 1
+}
+if [[ $access != ADMIN ]]; then
+  if [[ ${login,,} != ${owner,,} ]]; then
+    echo "Sem acesso administrativo confirmado para $login. Use a conta $owner." >&2
+    retry
+  fi
+  # A public REST response can omit permissions. Confirm via GraphQL.
+  role=$(gh repo view "$repo" --json viewerPermission --jq .viewerPermission) || retry
+  if [[ $role != ADMIN ]]; then
+    echo "A sessão de $login não confirmou acesso administrativo a $repo (perfil: ${role:-indisponível})." >&2
+    retry
+  fi
+fi
+echo "Administração confirmada em $repo."
 export GNUPGHOME="$HOME/.gnupg-vpn-usp-apt"
 install -d -m 700 "$GNUPGHOME"
 remote=$(gh api "repos/$repo/actions/variables" --paginate --jq '.variables[] | select(.name=="APT_FINGERPRINT") | .value')
@@ -19,10 +55,14 @@ if [[ -z $key ]]; then
   key=$(fingerprint)
 fi
 [[ $key =~ ^[0-9A-F]{40}$ && ( -z $remote || $key == "$remote" ) ]] || { echo 'Chave divergente. Operação interrompida.' >&2; exit 1; }
-if [[ $(gh api "repos/$repo" --jq .has_pages) == false ]]; then
+pages=$(gh api "repos/$repo" --jq 'if .has_pages == false then "OFF" elif .has_pages == true then "ON" else "UNKNOWN" end')
+if [[ $pages == OFF ]]; then
   gh api -X POST "repos/$repo/pages" -f build_type=workflow --silent
+elif [[ $pages == ON ]]; then
+  build_type=$(gh api "repos/$repo/pages" --jq .build_type)
+  [[ $build_type == workflow ]] || { echo 'O Pages já está configurado para outra origem.' >&2; exit 1; }
 else
-  [[ $(gh api "repos/$repo/pages" --jq .build_type) == workflow ]] || { echo 'O Pages já está configurado para outra origem.' >&2; exit 1; }
+  echo 'Não foi possível verificar o estado do GitHub Pages.' >&2; exit 1
 fi
 if ! grep -qx APT_SIGNING_KEY <<< "$secrets"; then
   gpg --batch --armor --export-secret-keys "$key" | gh secret set APT_SIGNING_KEY -R "$repo"
