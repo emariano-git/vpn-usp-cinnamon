@@ -6,6 +6,8 @@ Cliente independiente para conectarse a la VPN de la Universidad de São Paulo d
 
 ## Instalación y actualización
 
+[APT para Mint amd64 · Disponibilidad y configuración (portugués)](docs/apt.md)
+
 Cierra la aplicación desde la bandeja. Descarga el [instalador](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb) y [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) en la misma carpeta. Desde esa carpeta ejecuta
 
 ```bash

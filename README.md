@@ -10,6 +10,8 @@ Interface gráfica para a VPN da USP no Linux Mint Cinnamon com OpenFortiVPN. Pr
 
 ## Instalação
 
+[Canal APT para Mint amd64 · Disponibilidade e configuração](docs/apt.md)
+
 **[Baixar o instalador da versão 1.4.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
 
 Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute

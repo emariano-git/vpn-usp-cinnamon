@@ -10,6 +10,8 @@ Connect to the University of São Paulo VPN from Linux Mint 27 Cinnamon using Op
 
 ## Install or upgrade
 
+[APT for Mint amd64 · Availability and setup (Portuguese)](docs/apt.md)
+
 Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) into the same directory. If the app is running, choose **Quit** from the tray menu before upgrading. In the download directory, run
 
 ```bash

@@ -81,3 +81,24 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+  verify:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar a chave e baixar o pacote pelo endereço público
+        env:
+          APT_FINGERPRINT: ${{ vars.APT_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          base=https://emariano-git.github.io/vpn-usp-cinnamon/
+          for file in vpn-usp.gpg vpn-usp.sources; do
+            curl --proto '=https' -fsS --retry 5 --retry-all-errors --retry-delay 5 "$base$file" -o "$RUNNER_TEMP/$file"
+          done
+          key=$(gpg --batch --show-keys --with-colons "$RUNNER_TEMP/vpn-usp.gpg" | awk -F: '$1=="fpr"{print $10}')
+          test "$key" = "$APT_FINGERPRINT"
+          bash scripts/apt/test.sh "$RUNNER_TEMP" "$base"
+          echo "Impressão digital pública da chave APT: \`$key\`" >> "$GITHUB_STEP_SUMMARY"
