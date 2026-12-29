@@ -71,7 +71,7 @@ sudo apt update
 
 ## Publication checks
 
-The [public test for version 1.4.0](https://github.com/emariano-git/vpn-usp-cinnamon/actions/runs/52441210513) verified the signature, the upgrade offered to 1.3.0 users and the downloaded package’s integrity. Check the **verify** job in [GitHub Actions](https://github.com/emariano-git/vpn-usp-cinnamon/actions/workflows/apt.yml).
+The [public test for version 1.4.1](https://github.com/emariano-git/vpn-usp-cinnamon/actions/runs/52611225946) verified the signature, the upgrade offered to 1.4.0 users and the downloaded package’s integrity. Check the **verify** job in [GitHub Actions](https://github.com/emariano-git/vpn-usp-cinnamon/actions/workflows/apt.yml).
 
 ## For maintainers
 
