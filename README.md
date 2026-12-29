@@ -3,14 +3,30 @@
 [![Versão 1.4.0](https://img.shields.io/badge/vers%C3%A3o-1.4.0-1976d2)](CHANGELOG.md)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
+[![APT · Disponível](https://img.shields.io/badge/APT-dispon%C3%ADvel-287748)](docs/apt.md)
 
 [English](README.en.md) · [Español](README.es.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.0)
 
 Interface gráfica para a VPN da USP no Linux Mint Cinnamon com OpenFortiVPN. Projeto independente desenvolvido para o Linux Mint 27. Não é um aplicativo oficial da USP ou da Fortinet.
 
-## Instalação
+## Instalação e atualização
 
-[Canal APT para Mint amd64 · Disponibilidade e configuração](docs/apt.md)
+### 1. Repositório APT (recomendado)
+
+No Linux Mint 27 Cinnamon (amd64), configure o repositório do projeto uma única vez. O APT verifica a assinatura GPG dos índices e o Gerenciador de Atualizações do Mint pode oferecer novas versões. Se você já instalou o `.deb`, mantenha o aplicativo instalado.
+
+**[Configurar o repositório no Mint](docs/apt.md#setup)**
+
+Depois de configurar o repositório, execute
+
+```bash
+sudo apt update
+sudo apt install vpn-usp-cinnamon
+```
+
+[Atualizar o aplicativo ou remover o repositório](docs/apt.md#updates)
+
+### 2. Instalação manual com o arquivo `.deb`
 
 **[Baixar o instalador da versão 1.4.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
 

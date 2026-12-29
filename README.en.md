@@ -3,6 +3,7 @@
 [![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-1976d2)](CHANGELOG.md)
 [![MIT License](https://img.shields.io/badge/license-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
+[![APT · Available](https://img.shields.io/badge/APT-available-287748)](docs/apt.en.md)
 
 [Português](README.md) · [Español](README.es.md) · [Version history in Portuguese](CHANGELOG.md) · [Release notes](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.0)
 
@@ -10,7 +11,22 @@ Connect to the University of São Paulo VPN from Linux Mint 27 Cinnamon using Op
 
 ## Install or upgrade
 
-[APT for Mint amd64 · Availability and setup (Portuguese)](docs/apt.md)
+### 1. APT repository (recommended)
+
+On Linux Mint 27 Cinnamon (amd64), add the project repository once. APT checks the GPG signature on the repository metadata, and Mint Update Manager can offer new versions. If you installed the `.deb` earlier, keep the app installed.
+
+**[Set up the repository on Mint](docs/apt.en.md#setup)**
+
+After setup, run
+
+```bash
+sudo apt update
+sudo apt install vpn-usp-cinnamon
+```
+
+[Update the app or remove the repository](docs/apt.en.md#updates)
+
+### 2. Manual installation with the `.deb` file
 
 Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) into the same directory. If the app is running, choose **Quit** from the tray menu before upgrading. In the download directory, run
 

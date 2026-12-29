@@ -1,24 +1,28 @@
 # VPN USP Cinnamon pelo APT
 
-O arquivo `.deb` continua disponível nas [versões do projeto](https://github.com/emariano-git/vpn-usp-cinnamon/releases/latest). O canal APT é independente dos repositórios oficiais do Mint e atende ao Mint 27 Cinnamon em computadores amd64.
+[← VPN USP Cinnamon](../README.md) · **Português** · [English](apt.en.md) · [Español](apt.es.md)
 
-O [canal APT](https://emariano-git.github.io/vpn-usp-cinnamon/) está ativo. O [teste público da versão 1.4.0](https://github.com/emariano-git/vpn-usp-cinnamon/actions/runs/52441210513) confirmou a assinatura, a atualização oferecida para a 1.3.0 e a integridade do pacote baixado. Confira as publicações seguintes em [Repositório APT](https://github.com/emariano-git/vpn-usp-cinnamon/actions/workflows/apt.yml), na etapa **verify**.
+O [repositório do projeto](https://emariano-git.github.io/vpn-usp-cinnamon/) é independente dos repositórios oficiais do Mint. Ele distribui o mesmo pacote estável disponível nas [versões do projeto](https://github.com/emariano-git/vpn-usp-cinnamon/releases/latest).
 
-## Configuração única no Mint
+<a id="setup"></a>
 
-Execute o bloco abaixo no Bash. Ele compara a impressão digital da chave baixada com a do projeto antes de alterar o APT. O instalador da versão estável e o canal APT usam o mesmo pacote.
+## 1. Configurar o repositório
+
+No Linux Mint 27 Cinnamon (amd64), configure o repositório do projeto uma única vez. O APT verifica a assinatura GPG dos índices e o Gerenciador de Atualizações do Mint pode oferecer novas versões. Se você já instalou o `.deb`, mantenha o aplicativo instalado.
+
+Use o terminal Bash com `curl` e `gpg` instalados. O bloco abaixo confere a impressão digital da chave pública antes de alterar o APT. A opção `Signed-By` indica qual chave o APT deve usar para verificar a assinatura dos índices deste repositório.
 
 ```bash
 (
   set -eu
-  test "$(dpkg --print-architecture)" = amd64
-  esperada=EED3D3546FBE214FE1426F8B41B67A839015DEA5
+  test "$(dpkg --print-architecture)" = amd64 || { echo "Este canal exige amd64."; exit 1; }
+  expected=EED3D3546FBE214FE1426F8B41B67A839015DEA5
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   base=https://emariano-git.github.io/vpn-usp-cinnamon/
   curl -fsS "${base}vpn-usp.gpg" -o "$tmp/vpn-usp.gpg"
-  obtida=$(gpg --batch --show-keys --with-colons "$tmp/vpn-usp.gpg" | awk -F: '$1=="fpr"{print $10}')
-  test "$esperada" = "$obtida" || { echo 'Chave divergente. Instalação cancelada.'; exit 1; }
+  actual=$(gpg --batch --show-keys --with-colons "$tmp/vpn-usp.gpg" | awk -F: '$1=="fpr"{print $10}')
+  test "$expected" = "$actual" || { echo 'Chave divergente. Instalação cancelada.'; exit 1; }
   cat > "$tmp/vpn-usp.sources" <<SOURCE
 Types: deb
 URIs: $base
@@ -30,25 +34,44 @@ SOURCE
   sudo install -d -m 755 /etc/apt/keyrings
   sudo install -m 644 "$tmp/vpn-usp.gpg" /etc/apt/keyrings/
   sudo install -m 644 "$tmp/vpn-usp.sources" /etc/apt/sources.list.d/
-  sudo apt update
-  apt-cache policy vpn-usp-cinnamon
-  sudo apt install vpn-usp-cinnamon
 )
 ```
 
-Quem já instalou o pacote estável pode manter a instalação atual. As novas versões serão oferecidas pelo APT e pelo Gerenciador de Atualizações conforme a configuração do sistema. Para atualizar só o aplicativo, encerre a sessão de VPN e execute
+## 2. Instalar e conferir a origem
+
+Se o aplicativo estiver aberto, desconecte a VPN e escolha **Sair** na bandeja.
+
+```bash
+sudo apt update
+apt-cache policy vpn-usp-cinnamon
+sudo apt install vpn-usp-cinnamon
+```
+
+Procure `emariano-git.github.io/vpn-usp-cinnamon` na tabela de versões. Se você já tiver a versão mais recente, o APT manterá a instalação atual.
+
+<a id="updates"></a>
+
+## Atualizar o aplicativo
+
+O Gerenciador de Atualizações do Mint pode oferecer novas versões conforme as preferências do sistema. Para atualizar apenas o VPN USP, encerre o aplicativo e execute
 
 ```bash
 sudo apt update
 sudo apt install --only-upgrade vpn-usp-cinnamon
 ```
 
-## Remover apenas o canal de atualizações
+## Remover apenas o repositório
+
+Os comandos abaixo preservam o aplicativo e suas preferências. Você poderá continuar atualizando pelo arquivo `.deb`.
 
 ```bash
 sudo rm -f /etc/apt/sources.list.d/vpn-usp.sources /etc/apt/keyrings/vpn-usp.gpg
 sudo apt update
 ```
+
+## Verificação da publicação
+
+O [teste público da versão 1.4.0](https://github.com/emariano-git/vpn-usp-cinnamon/actions/runs/52441210513) confirmou a assinatura, a atualização oferecida para a 1.3.0 e a integridade do pacote baixado. Consulte a etapa **verify** nas [execuções do GitHub Actions](https://github.com/emariano-git/vpn-usp-cinnamon/actions/workflows/apt.yml).
 
 ## Administração do projeto
 
