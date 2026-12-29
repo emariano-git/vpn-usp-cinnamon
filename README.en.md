@@ -1,11 +1,11 @@
 # VPN USP for Cinnamon
 
-[![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-1976d2)](CHANGELOG.md)
+[![Version 1.4.1](https://img.shields.io/badge/version-1.4.1-1976d2)](CHANGELOG.md)
 [![MIT License](https://img.shields.io/badge/license-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
 [![APT · Available](https://img.shields.io/badge/APT-available-287748)](docs/apt.en.md)
 
-[Português](README.md) · [Español](README.es.md) · [Version history in Portuguese](CHANGELOG.md) · [Release notes](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.0)
+[Português](README.md) · [Español](README.es.md) · [Version history in Portuguese](CHANGELOG.md) · [Release notes](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.1)
 
 Connect to the University of São Paulo VPN from Linux Mint 27 Cinnamon using OpenFortiVPN. This independent project is not affiliated with USP or Fortinet. The interface supports Portuguese, English and Spanish.
 
@@ -28,19 +28,19 @@ sudo apt install vpn-usp-cinnamon
 
 ### 2. Manual installation with the `.deb` file
 
-Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) into the same directory. If the app is running, choose **Quit** from the tray menu before upgrading. In the download directory, run
+Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/vpn-usp-cinnamon_1.4.1_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/SHA256SUMS) into the same directory. If the app is running, choose **Quit** from the tray menu before upgrading. In the download directory, run
 
 ```bash
-sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.0_all.deb
+sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.1_all.deb
 ```
 
 APT installs dependencies, including OpenFortiVPN. Your desktop session needs a Polkit authentication agent.
 
 ## Connect
 
-![VPN USP 1.4.0 in English, light theme](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-en.png)
+![VPN USP 1.4.1 in English, light theme](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/vpn-usp-en.png)
 
-This package upgrades 1.3.0.
+This package upgrades 1.4.0.
 
 1. Launch **VPN USP (Cinnamon)**. Select **Language → English** and enter your numeric USP ID.
 2. Optionally select **Remember ID for this Linux account**.
@@ -68,7 +68,7 @@ Each external test asks for permission. **Test USP connectivity** contacts `www.
 
 The interface runs as your user. Polkit authorizes the helper at `/usr/lib/vpn-usp/connect` to start OpenFortiVPN with administrative privileges. The VPN can change system-wide routes and DNS settings. The app blocks a second connection when it detects another OpenFortiVPN process.
 
-The interface passes your password through a local pipe without saving it to disk. Neither your USP ID nor your password is passed as a command-line argument. If requested, the app saves your ID after a successful connection in `$XDG_CONFIG_HOME/vpn-usp-cinnamon/numero` (usually under `~/.config`). Uncheck the box while the saved ID is displayed to forget it. The app ignores the global OpenFortiVPN configuration.
+The interface passes your password through a local pipe without saving it to disk. Neither your USP ID nor your password is passed as a command-line argument. If requested, the app saves your ID after a successful connection in `$XDG_CONFIG_HOME/vpn-usp-cinnamon/numero` (usually under `~/.config`). Uncheck the box while the saved ID is displayed to forget it. An unsaved ID stays in the field if you cancel or the connection drops, and is cleared when you disconnect or quit. The app ignores the global OpenFortiVPN configuration.
 
 ## Test and build
 
@@ -80,7 +80,7 @@ make test
 make deb
 ```
 
-The package is written to `dist/`. Offline tests use a simulated VPN client and dummy credentials to check the helper, input validation, duplicate connection handling and user preferences. Tray behavior, Polkit authorization and live VPN connectivity still need testing on Cinnamon. Changes to OpenFortiVPN prompts may require updates to status detection.
+The package is written to `dist/`. Offline tests use a simulated VPN client and dummy credentials to check the helper, input validation, duplicate connection handling and user preferences. GitHub Actions runs them on Ubuntu 24.04 and 26.04. Tray behavior, Polkit authorization and live VPN connectivity still need testing on Cinnamon. Changes to OpenFortiVPN prompts may require updates to status detection.
 
 ## Uninstall
 

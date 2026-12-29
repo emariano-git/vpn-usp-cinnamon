@@ -20,7 +20,7 @@ except (ImportError, ValueError):
 
 THEMES = ("system", "light", "dark")
 APP = "VPN USP"
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 ICON = "vpn-usp-cinnamon"
 REPO = "https://github.com/emariano-git/vpn-usp-cinnamon"
 DIR = Path(GLib.get_user_config_dir()) / ICON
@@ -619,7 +619,7 @@ class VPN(Gtk.Application):
 
 
     proc = dialog = started = None
-    stopping = exiting = False
+    stopping = exiting = authorized = ended = False
     state = "off"
 
     def tr(self, key):
@@ -921,6 +921,8 @@ class VPN(Gtk.Application):
             self.quit()
 
     def stop(self):
+        # Only ending an active tunnel clears an unsaved ID. Canceling keeps it.
+        self.ended = self.started is not None
         self.stopping = True
         self.status("stopping")
         self.reset_checks()
@@ -930,6 +932,13 @@ class VPN(Gtk.Application):
             self.proc.stdin.close()
         except OSError:
             pass
+        if not self.authorized:
+            # pkexec ignores the closed pipe while Linux waits for authorization.
+            # Once the helper runs as root this is refused and the pipe ends it.
+            try:
+                self.proc.terminate()
+            except OSError:
+                pass
 
     def toggle(self, *_):
         if self.stopping:
@@ -949,6 +958,7 @@ class VPN(Gtk.Application):
         self.reset_checks()
         self.device = ""
         self.previous = ppps()
+        self.authorized = self.ended = False
         try:
             self.proc = subprocess.Popen(
                 ["/usr/bin/pkexec", "--disable-internal-agent", "/usr/lib/vpn-usp/connect"],
@@ -982,6 +992,9 @@ class VPN(Gtk.Application):
             pass
 
     def event(self, p, code):
+        if self.proc is p:
+            # Any message proves that the authorized helper is running.
+            self.authorized = True
         if self.proc is not p or self.stopping:
             return
         if code.startswith("device "):
@@ -1058,7 +1071,7 @@ class VPN(Gtk.Application):
         retry_number = self.number.get_text().strip() if self.restarting else ""
         key = "off" if self.stopping else result
         self.stopping = False
-        if not self.save.get_active() and key in ("off", "lost"):
+        if not self.save.get_active() and key == "off" and self.ended:
             self.number.set_text(self.saved())
         self.status(key)
         self.reset_checks()

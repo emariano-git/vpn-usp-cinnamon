@@ -32,7 +32,7 @@ def run():
                   {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C','HOME':'/root'})
     end=time.monotonic()+30
     log=b''
-    sent=up=False
+    sent=up=authenticated=False
     reason='failed'
     try:
         while True:
@@ -53,8 +53,12 @@ def run():
                     up=True
                     emit('up')
                     log=b''
+                # "Authenticated." is the success message. Later failures are not about the password.
+                if sent and b'authenticated.' in log:
+                    authenticated=True
+                    reason='failed'
                 if b'certificate validation' in log: reason='cert'
-                elif b'authenticate' in log or b'permission denied' in log: reason='auth'
+                elif not authenticated and (b'could not authenticate' in log or b'permission denied' in log): reason='auth'
                 if up and b'tunnel is down' in log: break
             if not sent and (b'password' in log or b'passphrase' in log):
                 if termios.tcgetattr(fd)[3] & termios.ECHO: continue

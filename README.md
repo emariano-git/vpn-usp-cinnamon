@@ -1,11 +1,11 @@
 # VPN USP para Cinnamon
 
-[![Versão 1.4.0](https://img.shields.io/badge/vers%C3%A3o-1.4.0-1976d2)](CHANGELOG.md)
+[![Versão 1.4.1](https://img.shields.io/badge/vers%C3%A3o-1.4.1-1976d2)](CHANGELOG.md)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
 [![APT · Disponível](https://img.shields.io/badge/APT-dispon%C3%ADvel-287748)](docs/apt.md)
 
-[English](README.en.md) · [Español](README.es.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.0)
+[English](README.en.md) · [Español](README.es.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.1)
 
 Interface gráfica para a VPN da USP no Linux Mint Cinnamon com OpenFortiVPN. Projeto independente desenvolvido para o Linux Mint 27. Não é um aplicativo oficial da USP ou da Fortinet.
 
@@ -28,21 +28,21 @@ sudo apt install vpn-usp-cinnamon
 
 ### 2. Instalação manual com o arquivo `.deb`
 
-**[Baixar o instalador da versão 1.4.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
+**[Baixar o instalador da versão 1.4.1 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/vpn-usp-cinnamon_1.4.1_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
 
-Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
+Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
 
 ```bash
-sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.0_all.deb
+sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.1_all.deb
 ```
 
 O APT resolve as dependências, inclusive o OpenFortiVPN. O aplicativo gráfico precisa de uma sessão com agente de autenticação do Polkit.
 
 ## Conexão
 
-![VPN USP 1.4.0 em português, tema claro](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-pt.png)
+![VPN USP 1.4.1 em português, tema claro](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/vpn-usp-pt.png)
 
-A versão estável atualiza a 1.3.0.
+A versão estável atualiza a 1.4.0.
 
 1. Abra **VPN USP (Cinnamon)** no menu e digite seu número USP.
 2. Se estiver na sua conta pessoal do Linux, marque **Lembrar número nesta conta do Linux** se desejar.
@@ -73,7 +73,7 @@ Cada teste externo pede autorização. **Testar comunicação com a USP** consul
 
 A interface roda com as permissões do usuário. O Polkit autoriza o auxiliar instalado em `/usr/lib/vpn-usp/connect`, que inicia o OpenFortiVPN com privilégios administrativos. A VPN pode alterar as rotas e o DNS de todo o computador. O aplicativo impede uma segunda sessão enquanto detecta outra instância do OpenFortiVPN.
 
-A interface envia a senha ao processo por um canal local e não a grava em arquivo. O número USP e a senha ficam fora dos argumentos dos processos. Para conferir a senha, mantenha pressionado o ícone no campo de entrada. Se a opção de lembrar estiver marcada, o número é salvo após a conexão em `$XDG_CONFIG_HOME/vpn-usp-cinnamon/numero` (normalmente em `~/.config`). Desmarque a opção com o número salvo exibido para apagá-lo. O aplicativo ignora o arquivo global de configuração do OpenFortiVPN.
+A interface envia a senha ao processo por um canal local e não a grava em arquivo. O número USP e a senha ficam fora dos argumentos dos processos. Para conferir a senha, mantenha pressionado o ícone no campo de entrada. Se a opção de lembrar estiver marcada, o número é salvo após a conexão em `$XDG_CONFIG_HOME/vpn-usp-cinnamon/numero` (normalmente em `~/.config`). Desmarque a opção com o número salvo exibido para apagá-lo. Um número não salvo permanece no campo se você cancelar ou se a conexão cair, e é apagado ao desconectar ou sair. O aplicativo ignora o arquivo global de configuração do OpenFortiVPN.
 
 ## Testes e empacotamento
 
@@ -85,7 +85,7 @@ make test
 make deb
 ```
 
-O pacote é gerado em `dist/`. Os testes usam credenciais fictícias e simulam o cliente de VPN sem acesso à rede. Eles verificam o fluxo do auxiliar, a validação de números, o bloqueio de sessões simultâneas e as preferências. O GitHub Actions verifica a interface em uma sessão virtual. Os testes automatizados não acessam a rede da USP nem validam o painel real do Cinnamon. Mudanças nas mensagens do OpenFortiVPN podem exigir ajustes no reconhecimento do estado.
+O pacote é gerado em `dist/`. Os testes usam credenciais fictícias e simulam o cliente de VPN sem acesso à rede. Eles verificam o fluxo do auxiliar, a validação de números, o bloqueio de sessões simultâneas e as preferências. O GitHub Actions repete os testes no Ubuntu 24.04 e no 26.04 e verifica a interface em uma sessão virtual. Os testes automatizados não acessam a rede da USP nem validam o painel real do Cinnamon. Mudanças nas mensagens do OpenFortiVPN podem exigir ajustes no reconhecimento do estado.
 
 ## Desinstalação
 

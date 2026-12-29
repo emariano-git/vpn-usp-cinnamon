@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 1.4.1 · 29 de dezembro de 2026
+
+A versão 1.4.1 corrige mensagens e o cancelamento da conexão. Não traz recursos novos.
+
+- Uma falha depois do login deixa de ser informada como senha errada.
+- **Cancelar** encerra o pedido de autorização do Linux, sem travar o botão em "Desconectando…".
+- Um número USP não salvo permanece no campo ao cancelar ou quando a conexão cai, e **Reconectar** volta a funcionar nesse caso. Ao desconectar, o campo continua sendo limpo.
+- O pacote informa o mantenedor e inclui o histórico de alterações no formato Debian.
+- Os testes automáticos passam a cobrir também o Ubuntu 26.04, base do Linux Mint 27.
+
 ## 1.4.0 · 28 de dezembro de 2026
 
 A versão 1.4.0 permite investigar problemas de conexão diretamente na janela do VPN USP ou pelo menu da bandeja do Cinnamon.

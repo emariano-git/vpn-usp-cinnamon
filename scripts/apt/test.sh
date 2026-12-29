@@ -14,7 +14,7 @@ if [[ -z ${2:-} ]]; then
     curl -fsS --retry 4 --retry-connrefused "$url" >/dev/null
 fi
 sed -e "s|^URIs: .*|URIs: $url|" -e "s|^Signed-By: .*|Signed-By: $1/vpn-usp.gpg|" "$1/vpn-usp.sources" > "$root/test.sources"
-dpkg-deb -f release/vpn-usp-cinnamon_1.3.0_all.deb > "$root/status"
+dpkg-deb -f release/vpn-usp-cinnamon_1.4.0_all.deb > "$root/status"
 echo 'Status: install ok installed' >> "$root/status"
 opts=(-o Dir::Etc::sourcelist="$root/test.sources" -o Dir::Etc::sourceparts="$root/empty"
       -o Dir::State::lists="$root/lists" -o Dir::State::status="$root/status"
@@ -24,7 +24,7 @@ export LC_ALL=C
 apt-get "${opts[@]}" update
 policy=$(apt-cache "${opts[@]}" policy vpn-usp-cinnamon)
 echo "$policy"
-grep -F "Installed: 1.3.0" <<< "$policy"
+grep -F "Installed: 1.4.0" <<< "$policy"
 grep -F "Candidate: $version" <<< "$policy"
 (cd "$root" && apt-get "${opts[@]}" download "vpn-usp-cinnamon=$version")
 cmp "$root/$deb" "release/$deb"

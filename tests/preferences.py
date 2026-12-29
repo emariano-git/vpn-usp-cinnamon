@@ -174,3 +174,40 @@ for dev,status in [('ppp7','webvia'),('eth0','webout'),(None,'webok')]:
         assert g['external']('web','ppp7')[0]==status
         g['ipquery'].assert_called_once_with('-6','route','get','2001:db8::1')
 print('Immediate up before scan, notification count, wake, changed network, recovery, guides, mocked dialogs, restart order, remote routes OK')
+
+# 1.4.1: cancel during Linux authorization, and keep or clear an unsaved ID.
+app.diag=app.dialog=None
+app.exiting=app.restarting=False
+app.save.get_active.return_value=False
+d['write_pref']('numero','')
+def session(*events):
+    app.stopping=False
+    app.started=app.proc=None
+    app.status('off')
+    with patch('subprocess.Popen'),patch('threading.Thread'):
+        app.toggle()
+        for code in events:
+            app.event(app.proc,code)
+    app.number.set_text.reset_mock()
+    return app.proc
+p=session()
+p.terminate.side_effect=PermissionError
+app.stop()
+p.terminate.assert_called_once()
+app.done(p,'failed')
+assert app.state=='off'
+app.number.set_text.assert_not_called()
+p=session('account')
+app.stop()
+p.terminate.assert_not_called()
+app.done(p,'failed')
+app.number.set_text.assert_not_called()
+p=session('account','up')
+app.done(p,'lost')
+assert app.state=='lost'
+app.number.set_text.assert_not_called()
+p=session('account','up')
+app.stop()
+app.done(p,'failed')
+app.number.set_text.assert_called_once_with('')
+print('Cancel during authorization, unsaved ID kept on cancel and loss, cleared on disconnect OK')

@@ -1,10 +1,11 @@
 Package: vpn-usp-cinnamon
-Version: 1.4.0
+Version: 1.4.1
 Architecture: all
-Maintainer: Local <local@localhost>
+Maintainer: Eduardo Mariano <79987310+emariano-git@users.noreply.github.com>
 Depends: python3, python3-gi, gir1.2-gtk-3.0, openfortivpn, pkexec | policykit-1, libnotify-bin, iproute2, curl
 Recommends: gir1.2-xapp-1.0
 Section: net
 Priority: optional
+Homepage: https://github.com/emariano-git/vpn-usp-cinnamon
 Description: VPN USP for Cinnamon (independent GTK client)
  GTK client with Portuguese, English and Spanish interfaces.

@@ -2,7 +2,7 @@
 
 [![APT · Disponible](https://img.shields.io/badge/APT-disponible-287748)](docs/apt.es.md)
 
-[Português](README.md) · [English](README.en.md) · [Versión 1.4.0](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.0)
+[Português](README.md) · [English](README.en.md) · [Versión 1.4.1](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.1)
 
 Cliente independiente para conectarse a la VPN de la Universidad de São Paulo desde Linux Mint 27 Cinnamon con OpenFortiVPN. No es una aplicación oficial de la USP ni de Fortinet.
 
@@ -25,17 +25,17 @@ sudo apt install vpn-usp-cinnamon
 
 ### 2. Instalación manual con el archivo `.deb`
 
-Cierra la aplicación desde la bandeja. Descarga el [instalador](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb) y [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) en la misma carpeta. Desde esa carpeta ejecuta
+Cierra la aplicación desde la bandeja. Descarga el [instalador](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/vpn-usp-cinnamon_1.4.1_all.deb) y [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/SHA256SUMS) en la misma carpeta. Desde esa carpeta ejecuta
 
 ```bash
-sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.0_all.deb
+sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.1_all.deb
 ```
 
-El paquete actualiza la versión 1.3.0.
+El paquete actualiza la versión 1.4.0.
 
 ## Conexión
 
-![VPN USP en español](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-es.png)
+![VPN USP en español](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.1/vpn-usp-es.png)
 
 1. Abre **VPN USP (Cinnamon)**, elige **Idioma → Español** e introduce tu número USP.
 2. Pulsa **Conectar** y autoriza la operación en la ventana de Linux.
@@ -56,7 +56,7 @@ Cada prueba externa pide permiso. **Probar comunicación con la USP** consulta `
 
 ## Privacidad y permisos
 
-El componente de red requiere autorización administrativa mediante Polkit para configurar la VPN, las rutas y el DNS. La interfaz no guarda la contraseña ni pasa el número USP o la contraseña como argumentos de procesos. Si decides recordar tu número, se guarda en la cuenta de Linux. No incluyas datos personales en los informes de errores.
+El componente de red requiere autorización administrativa mediante Polkit para configurar la VPN, las rutas y el DNS. La interfaz no guarda la contraseña ni pasa el número USP o la contraseña como argumentos de procesos. Si decides recordar tu número, se guarda en la cuenta de Linux. Un número no guardado permanece en el campo si cancelas o si se cae la conexión, y se borra al desconectar o salir. No incluyas datos personales en los informes de errores.
 
 Para desinstalar la versión estable ejecuta `sudo apt remove vpn-usp-cinnamon`. Las preferencias se conservan.
 
