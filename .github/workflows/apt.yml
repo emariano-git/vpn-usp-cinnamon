@@ -1,0 +1,83 @@
+name: Repositório APT
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/apt/**', '.github/workflows/apt.yml']
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Testar e publicar VPN USP']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 9 1,15 * *'
+permissions:
+  contents: read
+concurrency:
+  group: vpn-usp-apt
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.repository == 'emariano-git/vpn-usp-cinnamon' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Testar assinatura e atualização em um APT isolado
+        run: |
+          set -euo pipefail
+          bash -n scripts/apt/setup.sh
+          export GNUPGHOME=$(mktemp -d)
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'Disposable CI key' rsa3072 sign 1d
+          export APT_FINGERPRINT=$(gpg --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10;exit}')
+          bash scripts/apt/build.sh "$RUNNER_TEMP/check"
+          bash scripts/apt/test.sh "$RUNNER_TEMP/check"
+  sign:
+    needs: test
+    if: github.event_name != 'push' && vars.APT_FINGERPRINT != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir o pacote publicado na versão estável mais recente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^Version: //p' package/DEBIAN/control)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$version"
+          file=vpn-usp-cinnamon_${version}_all.deb
+          gh release download "v$version" -p "$file" -D "$RUNNER_TEMP"
+          cmp "release/$file" "$RUNNER_TEMP/$file"
+      - name: Assinar os índices
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+          APT_FINGERPRINT: ${{ vars.APT_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME=$(mktemp -d)
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s' "$APT_SIGNING_KEY" | gpg --batch --import
+          unset APT_SIGNING_KEY
+          bash scripts/apt/build.sh "$RUNNER_TEMP/site"
+      - run: bash scripts/apt/test.sh "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
