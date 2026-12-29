@@ -2,18 +2,17 @@
 
 O arquivo `.deb` continua disponível nas [versões do projeto](https://github.com/emariano-git/vpn-usp-cinnamon/releases/latest). O canal APT é independente dos repositórios oficiais do Mint e atende ao Mint 27 Cinnamon em computadores amd64.
 
-**Antes de configurar**, abra [Repositório APT](https://github.com/emariano-git/vpn-usp-cinnamon/actions/workflows/apt.yml) e procure uma execução em que a etapa **verify** passou. Uma execução que só passou em **test** usa uma chave descartável e não publica o canal. Se ainda não houver uma verificação pública concluída, use o instalador da página de versões.
+O [canal APT](https://emariano-git.github.io/vpn-usp-cinnamon/) está ativo. O [teste público da versão 1.4.0](https://github.com/emariano-git/vpn-usp-cinnamon/actions/runs/52441210513) confirmou a assinatura, a atualização oferecida para a 1.3.0 e a integridade do pacote baixado. Confira as publicações seguintes em [Repositório APT](https://github.com/emariano-git/vpn-usp-cinnamon/actions/workflows/apt.yml), na etapa **verify**.
 
 ## Configuração única no Mint
 
-Copie a impressão digital pública de 40 caracteres do resumo da execução verificada. Execute o bloco no Bash e cole a impressão digital quando solicitado. A chave será conferida antes de qualquer mudança no APT.
+Execute o bloco abaixo no Bash. Ele compara a impressão digital da chave baixada com a do projeto antes de alterar o APT. O instalador da versão estável e o canal APT usam o mesmo pacote.
 
 ```bash
 (
   set -eu
   test "$(dpkg --print-architecture)" = amd64
-  read -rp 'Impressão digital publicada no GitHub Actions: ' esperada
-  [[ $esperada =~ ^[A-F0-9]{40}$ ]]
+  esperada=EED3D3546FBE214FE1426F8B41B67A839015DEA5
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   base=https://emariano-git.github.io/vpn-usp-cinnamon/
