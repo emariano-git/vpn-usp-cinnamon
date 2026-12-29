@@ -1,30 +1,30 @@
 # VPN USP para Cinnamon
 
-[![Versão 1.3.0](https://img.shields.io/badge/vers%C3%A3o-1.3.0-1976d2)](CHANGELOG.md)
+[![Versão 1.4.0](https://img.shields.io/badge/vers%C3%A3o-1.4.0-1976d2)](CHANGELOG.md)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
 
-[English](README.en.md) · [Español](README.es.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.3.0)
+[English](README.en.md) · [Español](README.es.md) · [Histórico de versões](CHANGELOG.md) · [Notas da versão](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.0)
 
 Interface gráfica para a VPN da USP no Linux Mint Cinnamon com OpenFortiVPN. Projeto independente desenvolvido para o Linux Mint 27. Não é um aplicativo oficial da USP ou da Fortinet.
 
 ## Instalação
 
-**[Baixar o instalador da versão 1.3.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/vpn-usp-cinnamon_1.3.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
+**[Baixar o instalador da versão 1.4.0 (.deb)](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb)** · [Verificar SHA-256](release/SHA256SUMS)
 
-Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
+Baixe o instalador e o [arquivo de verificação](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) na mesma pasta. Se o aplicativo já estiver aberto, escolha **Sair** na bandeja antes de atualizar. Na pasta do download, execute
 
 ```bash
-sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.3.0_all.deb
+sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.0_all.deb
 ```
 
 O APT resolve as dependências, inclusive o OpenFortiVPN. O aplicativo gráfico precisa de uma sessão com agente de autenticação do Polkit.
 
 ## Conexão
 
-![VPN USP 1.3.0 em português, tema claro](docs/vpn-usp.png)
+![VPN USP 1.4.0 em português, tema claro](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-pt.png)
 
-A versão estável atualiza a 1.2.0.
+A versão estável atualiza a 1.3.0.
 
 1. Abra **VPN USP (Cinnamon)** no menu e digite seu número USP.
 2. Se estiver na sua conta pessoal do Linux, marque **Lembrar número nesta conta do Linux** se desejar.
@@ -39,9 +39,17 @@ A conexão é feita para `orion.uspnet.usp.br:31443`. Para orientações institu
 - **Idioma** alterna entre português, inglês e espanhol. A janela de autorização do Linux segue o idioma do sistema.
 - **Opções → Aparência** alterna entre padrão do sistema, claro e escuro. A escolha fica salva por conta.
 - **Opções** permite apagar o número salvo e silenciar notificações de rotina. Os avisos de erro continuam ativos.
-- **Sobre** mostra a versão, a licença e o link do projeto.
+- **Ajuda → Sobre** mostra a versão, a licença e o link do projeto.
 
 O ícone simbólico do XApp acompanha a cor do painel. O traço indica desconexão, os três pontos indicam uma operação em andamento e a marca de confirmação indica conexão. Passe o cursor sobre o ícone para ver o tempo conectado. Sem XApp, o aplicativo recorre ao indicador GTK, cuja aparência depende do ambiente.
+
+## Diagnóstico da conexão
+
+Abra **Diagnosticar conexão** na janela ou na bandeja. A marca de confirmação indica que o túnel está ativo. A verificação da rota ocorre em segundo plano. Um triângulo sinaliza queda ou aviso. Passe o cursor sobre cada indicador para ler a dica ou consulte **Ajuda → Guia rápido** offline.
+
+A verificação local consulta a interface, a configuração de DNS e rotas de referência. Abra **Detalhes técnicos locais** para comparar IPv4 e IPv6. Outros destinos podem seguir caminhos diferentes. Após uma suspensão, a detecção de queda pode demorar. Use **Reconectar** para iniciar uma nova sessão.
+
+Cada teste externo pede autorização. **Testar comunicação com a USP** consulta `www.usp.br` e verifica a rota para o endereço que respondeu. Isso não garante acesso a periódicos. **Consultar IP público** mostra o IP visto por `api64.ipify.org` nessa consulta. **Copiar relatório** omite número USP, IPs e nomes das interfaces.
 
 ## Privacidade e permissões
 

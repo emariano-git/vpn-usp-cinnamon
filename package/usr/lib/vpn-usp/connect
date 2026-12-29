@@ -46,6 +46,10 @@ def run():
                 if not data: break
                 log=(log+data.lower())[-4096:]
                 if sent and not up and re.search(rb'\btunnel\s+is\s+up\b',log):
+                    # Only forward a kernel-style PPP device name. Never relay raw logs.
+                    found = re.findall(rb'interface (ppp[0-9]{1,10}) is up\b', log)
+                    if found:
+                        emit('device ' + found[-1].decode('ascii'))
                     up=True
                     emit('up')
                     log=b''

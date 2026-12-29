@@ -9,5 +9,6 @@ s=getpass.getpass('VPN account password: ')
 if s!='simulacao':
     print('Could not authenticate to gateway.')
 else:
+    print('INFO: Interface ppp7 is UP.')
     print('INFO: Tunnel is up and running.')
     time.sleep(30)

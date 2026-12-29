@@ -14,15 +14,17 @@ for lang in ('pt_BR','es_AR','en_US','fr_BE'):
 for k,v in d['TEXT'].items():
     assert len(v)==3 and all(v)
 assert d['elapsed'](8130)=='02:15:30'
-for name in ('appearance','win','tray','lang_item','options','about_item','field','save','alert','forget','number','label','button','leave','image'):
+for name in ('help_item','guide_item','health_button','appearance','win','tray','lang_item','options','about_item','field','save','alert','forget','number','label','button','leave','image'):
     setattr(app,name,MagicMock())
+app.tool_items={}
+app.last_wake=time.clock_gettime(time.CLOCK_BOOTTIME)-time.monotonic()
 app.lang='pt'
 app.theme_items={k: MagicMock() for k in d['THEMES']}
 app.native_tray=True
-app.tray_items=[MagicMock() for i in range(4)]
+app.tray_items=[MagicMock() for i in range(5)]
 app.tray_available=lambda:True
 app.alerts=False
-with patch('subprocess.Popen') as pop:
+with patch('subprocess.Popen') as pop,patch('threading.Thread'):
     for lang,label,about in [('en','Connect','About'),('es','Conectar','Acerca de'),('pt','Conectar','Sobre')]:
         app.choose(MagicMock(),lang)
         assert d['language']()==lang
@@ -54,7 +56,7 @@ with patch('subprocess.Popen') as pop:
     assert pop.call_count==2
 assert not d['valid']('123a4')
 assert d['valid']('0012')
-print('PT EN ES: 42 strings; states, notifications, timer, saved IDs, preferences passed')
+print('PT EN ES: translations; states, notifications, timer, saved IDs, preferences passed')
 import xml.etree.ElementTree as ET
 with patch.object(Gtk.Settings,'get_default') as get:
     pref=get.return_value
@@ -69,9 +71,9 @@ with patch.object(Gtk.Settings,'get_default') as get:
             pref.set_property.assert_called_with('gtk-application-prefer-dark-theme',mode=='dark')
 for native in (False,True):
     app.native_tray=native
-    for key,suffix in [('on','on'),('off','off'),('connecting','wait'),('lost','off')]:
+    for key,suffix in [('okvpn','on'),('limited','warn'),('on','on'),('off','off'),('connecting','wait'),('lost','warn')]:
         app.status(key)
-        name=d['ICON']+'-'+suffix+'-symbolic'
+        name=d['ICON']+'-v14-'+suffix+'-symbolic'
         (app.tray.set_icon_name if native else app.tray.set_from_icon_name).assert_called_with(name)
         path=pathlib.Path('package/usr/share/icons/hicolor/scalable/status')/(name+'.svg')
         ET.parse(path)
@@ -84,3 +86,91 @@ with patch('subprocess.Popen') as pop, patch('threading.Thread'):
     app.event(app.proc,'account')
     app.proc.stdin.write.assert_called_once_with(b'123456\n')
 print('GUI account pipe OK')
+g=app.scan.__func__.__globals__
+def inspect(live=True,dev='ppp7',route='ppp7',dns='configured',links=True):
+    def query(*a):
+        if a[0]=='addr':
+            return [{'ifname':'ppp7','flags':['UP'],'addr_info':[dict(family='inet',local='10.2.2.1')]}] if links else []
+        if a[0]=='-6':return []
+        if route==None:return None
+        return [{'dev':route if a[-1]==g['SAMPLES']['usp'] else 'wlan0'}]
+    with patch.dict(g,ipquery=query,dns_config=lambda:(dns,['10.1.1.1']),ppps=lambda:{'ppp7','ppp9'}):
+        return g['inspect_local'](live,dev,set())
+ok=inspect()
+bad=inspect(route='wlan0')
+assert ok[0]=='okvpn' and ok[2]['v4']=='outside' and ok[2]['v6']=='noroute'
+assert bad[:2]==('limited','badroute')
+assert inspect(links=False)[1]=='badif'
+assert inspect(dns='emptydns')[1]=='baddns'
+assert inspect(dev='')[0]==inspect(route=None)[0]=='unknownvpn'
+assert inspect(False)[0]=='off'
+app.notify=MagicMock()
+app.started=time.monotonic()
+app.status('on')
+app.reset_checks()
+stamp=app.generation
+for data,expected in [(ok,'okvpn'),(bad,'okvpn'),(bad,'limited'),(ok,'okvpn')]:
+    app.scanned(stamp,data)
+    assert app.state==expected
+app.remote=('iplabel','8.8.8.8')
+for lang in ['pt','en','es']:
+    app.lang=lang
+    assert not any(word in app.report() for word in ('ppp7','123456','10.1.1.1','8.8.8.8','143.107','wlan0'))
+app.network_changed()
+app.scanned(stamp,bad)
+assert app.state=='okvpn' and not app.remote
+app.done(app.proc,'lost')
+assert app.state=='lost'
+with patch.object(Gtk,'MessageDialog') as dialog,patch('threading.Thread') as spawn:
+    dialog.return_value.run.return_value=Gtk.ResponseType.CANCEL
+    for k in ['public','web']:app.ask_external(None,k)
+    spawn.assert_not_called()
+with patch.dict(g,command=MagicMock(side_effect=[(0,'8.8.8.8',''),(0,'127.0.0.1',''),(1,'',''),(0,'x',''),(0,'200 143.107.1.2','')])):
+    for k,v in [('public','iplabel'),('public','ipfail'),('web','dnsfail'),('web','webok')]:
+        assert g['external'](k)[0]==v
+print('Routes, DNS, loss, recovery, consent, public IP validation, privacy OK',len(g['TEXT']))
+for lan in ('pt','en','es'):
+    app.lang=lan
+    app.started=time.monotonic()
+    app.proc=MagicMock()
+    app.device="ppp7"
+    app.notify.reset_mock()
+    app.status("connecting")
+    with patch("threading.Thread"):
+        app.event(app.proc,"up")
+        assert app.state=="on" and app.running
+        assert app.tray.set_icon_name.call_args.args[0].endswith("-on-symbolic")
+        app.notify.assert_called_once_with("on")
+        old=app.generation
+        app.network_changed()
+        app.scanned(old,bad)
+        assert app.state=="on"
+        app.scanned(app.generation,ok)
+        assert app.state=="okvpn"
+        app.notify.assert_called_once_with("on")
+        app.last_wake-=300
+        app.monitor()
+        assert app.state=="okvpn"
+        app.scanned(app.generation,ok)
+        assert app.state=="okvpn"
+        app.notify.assert_called_once_with("on")
+    with patch.object(g['Gtk'],'Dialog'),patch.object(g['Gtk'],'Box'),patch.object(g['Gtk'],'ScrolledWindow'),patch.object(g['Gtk'],'Label'),patch.object(g['Gtk'],'Expander'),patch.object(g['Gtk'],'Button'),patch.object(g['Gtk'],'Separator'),patch.object(app,'scan'):
+        app.open_diag()
+        app.scanned(app.generation,ok)
+        app.guide()
+        assert app.actions['public'].set_tooltip_text.called
+        app.closed_diag()
+    app.number.get_text.return_value='123456'
+    with patch.object(app,'toggle') as connect:
+        p=app.proc
+        app.restart()
+        assert app.stopping and app.restarting
+        connect.assert_not_called()
+        app.done(p,'lost')
+        connect.assert_called_once()
+        assert not app.restarting
+for dev,status in [('ppp7','webvia'),('eth0','webout'),(None,'webok')]:
+    with patch.dict(g,command=MagicMock(side_effect=[(0,'a',''),(0,'301 2001:db8::1','')]),ipquery=MagicMock(return_value=[{'dev':dev}])):
+        assert g['external']('web','ppp7')[0]==status
+        g['ipquery'].assert_called_once_with('-6','route','get','2001:db8::1')
+print('Immediate up before scan, notification count, wake, changed network, recovery, guides, mocked dialogs, restart order, remote routes OK')

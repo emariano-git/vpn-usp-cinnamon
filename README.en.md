@@ -1,28 +1,28 @@
 # VPN USP for Cinnamon
 
-[![Version 1.3.0](https://img.shields.io/badge/version-1.3.0-1976d2)](CHANGELOG.md)
+[![Version 1.4.0](https://img.shields.io/badge/version-1.4.0-1976d2)](CHANGELOG.md)
 [![MIT License](https://img.shields.io/badge/license-MIT-087f63)](LICENSE)
 ![Linux Mint 27 Cinnamon](https://img.shields.io/badge/Linux_Mint_27-Cinnamon-517c37)
 
-[Português](README.md) · [Español](README.es.md) · [Version history in Portuguese](CHANGELOG.md) · [Release notes](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.3.0)
+[Português](README.md) · [Español](README.es.md) · [Version history in Portuguese](CHANGELOG.md) · [Release notes](https://github.com/emariano-git/vpn-usp-cinnamon/releases/tag/v1.4.0)
 
 Connect to the University of São Paulo VPN from Linux Mint 27 Cinnamon using OpenFortiVPN. This independent project is not affiliated with USP or Fortinet. The interface supports Portuguese, English and Spanish.
 
 ## Install or upgrade
 
-Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/vpn-usp-cinnamon_1.3.0_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.3.0/SHA256SUMS) into the same directory. If the app is running, choose **Quit** from the tray menu before upgrading. In the download directory, run
+Download the [Debian package](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-cinnamon_1.4.0_all.deb) and [SHA256SUMS](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/SHA256SUMS) into the same directory. If the app is running, choose **Quit** from the tray menu before upgrading. In the download directory, run
 
 ```bash
-sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.3.0_all.deb
+sha256sum -c SHA256SUMS && sudo apt install ./vpn-usp-cinnamon_1.4.0_all.deb
 ```
 
 APT installs dependencies, including OpenFortiVPN. Your desktop session needs a Polkit authentication agent.
 
 ## Connect
 
-![VPN USP 1.3.0 in English, light theme](docs/vpn-usp-en.png)
+![VPN USP 1.4.0 in English, light theme](https://github.com/emariano-git/vpn-usp-cinnamon/releases/download/v1.4.0/vpn-usp-en.png)
 
-This package upgrades 1.2.0.
+This package upgrades 1.3.0.
 
 1. Launch **VPN USP (Cinnamon)**. Select **Language → English** and enter your numeric USP ID.
 2. Optionally select **Remember ID for this Linux account**.
@@ -32,11 +32,19 @@ This package upgrades 1.2.0.
 
 ## Settings and tray
 
-**Options → Appearance** offers the system default, light and dark modes. You can also forget your ID or mute routine notifications. Error alerts stay enabled. **About** links to the repository and license.
+**Options → Appearance** offers the system default, light and dark modes. You can also forget your ID or mute routine notifications. Error alerts stay enabled. **Help → About** links to the repository and license.
 
 The XApp shield follows the panel color. A dash means disconnected, three dots mean an operation is in progress, and a check mark means connected. Hover over the icon for the connection duration. If XApp is unavailable, the GTK fallback may look different.
 
 The gateway is `orion.uspnet.usp.br:31443`. See [USP IT guidance](https://sti.usp.br/conectividade-e-acesso/vpn/) for institutional support.
+
+## Connection diagnostics
+
+Open **Diagnose connection** from the main window or the tray. The check mark means the tunnel is active. Route checks run in the background. A triangle indicates a dropped connection or a warning. Hover over an indicator for a tip or open **Help → Quick guide** offline.
+
+Local checks cover the interface, DNS settings and sample routes. Expand **Local technical details** to compare IPv4 and IPv6. Routes can vary by destination. After sleep, detecting a dropped connection may take time. Use **Reconnect** to start a new session.
+
+Each external test asks for permission. **Test USP connectivity** contacts `www.usp.br` and checks the route to the responding address. This does not confirm access to subscription journals. **Check public IP** shows the address seen by `api64.ipify.org` for this request. **Copy report** omits your USP ID, IP addresses and interface names.
 
 ## Privacy and permissions
 

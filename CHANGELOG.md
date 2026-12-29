@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 1.4.0 · 28 de dezembro de 2026
+
+A versão 1.4.0 permite investigar problemas de conexão diretamente na janela do VPN USP ou pelo menu da bandeja do Cinnamon.
+
+- Abra **Diagnosticar conexão** para conferir o túnel, a interface, a rota de referência da USP e a configuração de DNS. Os detalhes técnicos mostram também as rotas de exemplo para IPv4 e IPv6.
+- O escudo com a marca de confirmação aparece assim que o OpenFortiVPN informa que o túnel está ativo. A verificação local continua em segundo plano. Um triângulo indica queda ou um aviso que merece atenção.
+- Use **Reconectar** para iniciar uma nova sessão ou **Copiar relatório** para compartilhar o diagnóstico sem número USP, endereços IP ou nomes de interfaces.
+- Passe o cursor sobre os indicadores para ver as dicas ou abra **Ajuda → Guia rápido**. O guia funciona offline em português, inglês e espanhol.
+
+**Privacidade.** Os testes externos são opcionais e pedem permissão a cada uso. O teste de comunicação consulta `www.usp.br` e verifica a rota para o endereço que respondeu. A consulta de IP público usa `api64.ipify.org`. O acesso ao site público da USP não garante acesso a periódicos por assinatura.
+
 ## 1.3.0 · 27 de dezembro de 2026
 
 A versão 1.3.0 traz novas opções de idioma, aparência e controle da conexão no Linux Mint Cinnamon.

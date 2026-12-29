@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Independent VPN client for Linux Mint Cinnamon."""
+"""Independent test build for Linux Mint Cinnamon."""
 import os
 import re
 import subprocess
@@ -20,7 +20,7 @@ except (ImportError, ValueError):
 
 THEMES = ("system", "light", "dark")
 APP = "VPN USP"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 ICON = "vpn-usp-cinnamon"
 REPO = "https://github.com/emariano-git/vpn-usp-cinnamon"
 DIR = Path(GLib.get_user_config_dir()) / ICON
@@ -51,7 +51,7 @@ TEXT = {
     "open": ("Abrir VPN USP", "Open VPN USP", "Abrir VPN USP"),
     "quit": ("Sair", "Quit", "Salir"),
     "disconnect_quit": ("Desconectar e sair", "Disconnect and quit", "Desconectar y salir"),
-    "on": ("Conectada à rede da USP", "Connected to the USP network", "Conectada a la red de la USP"),
+    "on": ("Conectada · Túnel ativo", "Connected · Tunnel active", "Conectada · Túnel activo"),
     "off": ("Desconectada", "Disconnected", "Desconectada"),
     "connect": ("Conectar", "Connect", "Conectar"),
     "disconnect": ("Desconectar", "Disconnect", "Desconectar"),
@@ -115,7 +115,509 @@ def elapsed(seconds):
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
+import ipaddress
+import json
+import socket
+from gi.repository import Gio
+
+# Only route lookups. No packets are sent to these addresses.
+SAMPLES = {"usp": "143.107.253.3", "v4": "1.1.1.1", "v6": "2606:4700:4700::1111"}
+IP = "/usr/sbin/ip" if os.path.exists("/usr/sbin/ip") else "/usr/bin/ip"
+LIVE = {"on", "okvpn", "limited", "unknownvpn"}
+ROWS = ("tunnel", "interface", "usp", "v4", "v6", "dns")
+TEXT.update({
+    "diagnose": ("Diagnosticar conexão", "Diagnose connection", "Diagnosticar conexión"),
+    "copy": ("Copiar relatório", "Copy report", "Copiar informe"),
+    "copied": ("Relatório copiado sem dados pessoais.", "Report copied without personal data.", "Informe copiado sin datos personales."),
+    "again": ("Testar novamente", "Check again", "Volver a comprobar"),
+    "checking": ("Verificando a conexão…", "Checking connection…", "Verificando la conexión…"),
+    "okvpn": ("Conectada · Rota USP verificada", "Connected · USP route verified", "Conectada · Ruta USP verificada"),
+    "limited": ("Conexão limitada", "Limited connection", "Conexión limitada"),
+    "unknownvpn": ("Túnel ativo · Verificação inconclusiva", "Tunnel up · Checks inconclusive", "Túnel activo · Verificación inconclusa"),
+    "tunnel": ("Túnel do aplicativo", "App tunnel", "Túnel de la aplicación"),
+    "interface": ("Interface da VPN", "VPN interface", "Interfaz de la VPN"),
+    "usp": ("Rota de teste da USP", "USP sample route", "Ruta de prueba de la USP"),
+    "v4": ("Internet via IPv4", "Internet over IPv4", "Internet por IPv4"),
+    "v6": ("Internet via IPv6", "Internet over IPv6", "Internet por IPv6"),
+    "dns": ("Servidores DNS", "DNS servers", "Servidores DNS"),
+    "active": ("Ativo", "Active", "Activo"),
+    "inactive": ("Inativo", "Inactive", "Inactivo"),
+    "present": ("Ativa com endereço IP", "Up with IP address", "Activa con dirección IP"),
+    "absent": ("Indisponível", "Unavailable", "No disponible"),
+    "via": ("Pela VPN", "Via VPN", "Por la VPN"),
+    "outside": ("Fora da VPN", "Outside VPN", "Fuera de la VPN"),
+    "route": ("Rota disponível", "Route available", "Ruta disponible"),
+    "noroute": ("Sem rota", "No route", "Sin ruta"),
+    "uncertain": ("Não confirmado", "Unconfirmed", "Sin confirmar"),
+    "configured": ("Configurados", "Configured", "Configurados"),
+    "localdns": ("Resolvedor local", "Local resolver", "Resolución local"),
+    "emptydns": ("Não encontrados", "None found", "No encontrados"),
+    "local": ("Verificação local", "Local check", "Comprobación local"),
+    "noapp": ("Esta janela não controla uma VPN ativa. Conecte pelo aplicativo para verificar o túnel.", "This app has no active tunnel. Connect through the app to check it.", "Esta aplicación no controla un túnel activo. Conéctate desde la aplicación para verificarlo."),
+    "good": ("A rota consultada usa a VPN. Outros destinos podem seguir caminhos diferentes.", "The sampled route uses the VPN. Other destinations may use different paths.", "La ruta consultada usa la VPN. Otros destinos pueden seguir rutas distintas."),
+    "badif": ("O túnel foi iniciado, mas a interface não está pronta. Desconecte e tente novamente.", "The tunnel started but its interface is not ready. Disconnect and retry.", "El túnel se inició, pero su interfaz no está lista. Desconecta y vuelve a intentarlo."),
+    "badroute": ("A rota de teste da USP não usa o túnel. Confira o acesso desejado e tente reconectar.", "The USP sample route does not use the tunnel. Check the service and try reconnecting.", "La ruta de prueba de la USP no usa el túnel. Comprueba el servicio y vuelve a conectar."),
+    "baddns": ("Não encontrei servidores DNS. Teste a resolução de nomes abaixo.", "No DNS servers found. Try the name lookup below.", "No se encontraron servidores DNS. Prueba la resolución de nombres."),
+    "unsure": ("Não foi possível confirmar a rota ou a configuração local. Repita o teste.", "Could not confirm the route or local configuration. Try again.", "No se pudo confirmar la ruta o configuración local. Repite la prueba."),
+    "public": ("Consultar IP público", "Check public IP", "Consultar IP pública"),
+    "webask": ("Consultar o nome www.usp.br e enviar uma solicitação HTTPS ao site público da USP? Isso não testa periódicos nem serviços restritos.", "Resolve www.usp.br and send an HTTPS request to the public USP website? This does not test journals or restricted services.", "¿Resolver www.usp.br y enviar una solicitud HTTPS al sitio público de la USP? No se comprueban revistas ni servicios restringidos."),
+    "ipask": ("Consultar api64.ipify.org uma vez? O serviço verá o IP de saída desta consulta. O endereço não é salvo pelo app nem copiado no relatório.", "Query api64.ipify.org once? The service sees the outgoing IP for this request. The app does not save it or copy it into reports.", "¿Consultar api64.ipify.org una vez? El servicio verá la IP de salida. La aplicación no la guarda ni la incluye en el informe."),
+    "allow": ("Permitir uma vez", "Allow once", "Permitir una vez"),
+    "webok": ("Nome resolvido. O site público da USP respondeu.", "Name resolved. The public USP site responded.", "Nombre resuelto. El sitio público de la USP respondió."),
+    "webfail": ("Nome resolvido. Sem confirmação de resposta HTTPS da USP.", "Name resolved. No confirmed HTTPS response from USP.", "Nombre resuelto. Sin respuesta HTTPS confirmada de la USP."),
+    "dnsfail": ("O sistema não resolveu www.usp.br. Confira a rede e o DNS.", "Could not resolve www.usp.br. Check network and DNS.", "No se pudo resolver www.usp.br. Comprueba la red y el DNS."),
+    "ipfail": ("Não foi possível consultar o IP público.", "Public IP lookup failed.", "No se pudo consultar la IP pública."),
+    "iplabel": ("IP de saída desta consulta", "Outgoing IP for this query", "IP de salida de esta consulta"),
+    "manual": ("Testes opcionais", "Optional tests", "Pruebas opcionales"),
+    "technical": ("Detalhes técnicos locais", "Local technical details", "Detalles técnicos locales"),
+})
+
+
+TEXT.update({
+    'help': ('Ajuda', 'Help', 'Ayuda'),
+    'guide': ('Guia rápido', 'Quick guide', 'Guía rápida'),
+    'reconnect': ('Reconectar', 'Reconnect', 'Reconectar'),
+    'warnhint': ('Abra o diagnóstico para verificar a conexão.', 'Open diagnostics to check the connection.', 'Abre el diagnóstico para comprobar la conexión.'),
+    'web': ('Testar comunicação com a USP', 'Test USP connectivity', 'Probar comunicación con la USP'),
+    'webvia': ('O site público respondeu. A rota para o endereço consultado passa pela VPN.', 'The public site responded. The route to its address uses the VPN.', 'El sitio público respondió. La ruta a su dirección pasa por la VPN.'),
+    'webout': ('O site público respondeu. A rota para esse endereço está fora da VPN.', 'The public site responded. The route to its address is outside the VPN.', 'El sitio público respondió. La ruta a esa dirección está fuera de la VPN.'),
+    'scope': ('As rotas são amostras. A internet pode usar outra conexão. O teste local não confirma acesso a periódicos.', 'Routes are samples. Internet traffic may use another connection. Local checks cannot confirm journal access.', 'Las rutas son muestras. Internet puede usar otra conexión. La prueba local no confirma el acceso a revistas.'),
+    'tip_tunnel': ('Indica se o cliente mantém uma sessão aberta. Ela pode demorar a detectar uma queda.', 'Shows whether the client has an open session. It can take time to detect a drop.', 'Indica si el cliente mantiene una sesión abierta. Puede tardar en detectar una caída.'),
+    'tip_interface': ('Verifica se a conexão virtual criada pelo Linux está ativa e tem um endereço IPv4.', 'Checks whether the Linux virtual connection is up and has an IPv4 address.', 'Comprueba si la conexión virtual de Linux está activa y tiene una dirección IPv4.'),
+    'tip_usp': ('Confere qual caminho o Linux usaria para um endereço de referência da USP, sem enviar dados a ele.', 'Checks the path Linux would use for a sample USP address without contacting it.', 'Comprueba qué ruta usaría Linux para una dirección de referencia de la USP sin enviarle datos.'),
+    'tip_v4': ('Mostra o caminho para um destino IPv4 da internet. Outros sites podem usar rotas diferentes.', 'Shows the path to one IPv4 destination. Other sites may use different routes.', 'Muestra la ruta a un destino IPv4. Otros sitios pueden usar rutas distintas.'),
+    'tip_v6': ('Mostra o caminho para um destino IPv6. É normal que algumas redes não ofereçam IPv6.', 'Shows the path to an IPv6 destination. Some networks do not provide IPv6.', 'Muestra la ruta a un destino IPv6. Algunas redes no ofrecen IPv6.'),
+    'tip_dns': ('O DNS traduz nomes de sites em endereços. Aqui só conferimos a configuração. Para testar, use o botão de comunicação.', 'DNS translates names into addresses. This checks settings only. Use the connectivity test to try a lookup.', 'El DNS traduce nombres en direcciones. Aquí se comprueba la configuración. Usa la prueba de comunicación para probarlo.'),
+    'tip_web': ('Com sua permissão, consulta www.usp.br e verifica a rota para o endereço que respondeu. O site é público.', 'With permission, contacts www.usp.br and checks the route to the responding address. The site is public.', 'Con tu permiso, consulta www.usp.br y verifica la ruta hacia la dirección que respondió. El sitio es público.'),
+    'tip_public': ('Mostra o IP visto pelo serviço ipify nesta consulta. Uma editora pode ver outro IP.', 'Shows the IP seen by ipify for this request. A publisher may see a different IP.', 'Muestra la IP que ve ipify en esta consulta. Una editorial puede ver otra IP.'),
+    'startguide': ('Conectar e desconectar', 'Connect and disconnect', 'Conectar y desconectar'),
+    'starttext': ('Digite o número USP e clique em Conectar. Autorize no Linux e informe a senha da VPN. Para encerrar, escolha Desconectar na janela ou na bandeja. Fechar a janela pode manter a VPN ativa.', 'Enter your USP number and choose Connect. Authorize in Linux and enter your VPN password. Choose Disconnect in the window or tray to end the session. Closing the window may leave the VPN active.', 'Escribe tu número USP y pulsa Conectar. Autoriza en Linux e introduce la contraseña de la VPN. Usa Desconectar en la ventana o bandeja para finalizar. Cerrar la ventana puede dejar la VPN activa.'),
+    'admin': ('Por que o Linux pede autorização?', 'Why does Linux ask for authorization?', '¿Por qué Linux pide autorización?'),
+    'admintext': ('Criar a interface e alterar rotas exige autorização administrativa. Em computador compartilhado, consulte o administrador. O diagnóstico funciona sem essa autorização.', 'Creating the interface and changing routes require administrator approval. On a shared computer, contact the administrator. Diagnostics need no such approval.', 'Crear la interfaz y cambiar las rutas requiere autorización administrativa. En un equipo compartido, consulta al administrador. El diagnóstico no requiere esa autorización.'),
+    'panel': ('Símbolos da bandeja', 'Tray icons', 'Iconos de la bandeja'),
+    'paneltext': ('Traço indica desconexão. Três pontos indicam conexão em andamento. A marca indica túnel ativo. O triângulo indica queda ou um aviso no diagnóstico. Clique com o botão direito para abrir o menu.', 'A dash means disconnected. Dots mean connecting. A check mark means the tunnel is active. A triangle signals a dropped connection or a diagnostic warning. Right-click for the menu.', 'La raya indica desconexión. Los puntos indican conexión en curso. La marca indica un túnel activo. El triángulo indica una caída o un aviso de diagnóstico. Haz clic derecho para abrir el menú.'),
+    'reading': ('Entenda o diagnóstico', 'Understand diagnostics', 'Entender el diagnóstico'),
+    'papers': ('Não consigo abrir um artigo', 'Cannot open an article', 'No puedo abrir un artículo'),
+    'papertext': ('Teste a comunicação e confira a rota. O acesso também depende da assinatura da USP e das regras da editora. Se o problema persistir, anote a mensagem da editora e consulte a biblioteca.', 'Test connectivity and check the route. Access also depends on USP subscriptions and publisher policies. If the issue persists, note the error and contact the library.', 'Prueba la comunicación y revisa la ruta. El acceso depende también de las suscripciones de la USP y de la editorial. Si el problema persiste, anota el error y consulta a la biblioteca.'),
+    'drops': ('Suspensão ou queda', 'Sleep or disconnection', 'Suspensión o desconexión'),
+    'droptext': ('Após a suspensão, a VPN pode demorar a detectar uma queda. Se um site não abrir, use Diagnosticar conexão e teste a comunicação com a USP. Reconectar encerra a sessão anterior e pede nova autenticação.', 'After wake, it can take time to detect a dropped connection. If a site does not open, use Diagnose connection and test USP connectivity. Reconnect ends the previous session and requests authentication again.', 'Tras la suspensión, la VPN puede tardar en detectar una caída. Si un sitio no abre, usa Diagnosticar conexión y prueba la comunicación con la USP. Reconectar cierra la sesión anterior y solicita una nueva autenticación.'),
+    'privacy': ('Privacidade e suporte', 'Privacy and support', 'Privacidad y soporte'),
+    'privacytext': ('Em computadores compartilhados, evite salvar o número USP e desconecte antes de sair. Os testes externos exigem permissão a cada uso. Copiar relatório exclui número USP, IPs e nomes das interfaces. Compartilhe-o apenas com pessoas de confiança.', 'On shared computers, avoid saving your USP number and disconnect before leaving. External tests ask permission each time. Reports omit USP numbers, IPs and interface names. Share only with trusted support.', 'En equipos compartidos, evita guardar tu número USP y desconecta antes de salir. Las pruebas externas piden permiso cada vez. El informe omite números USP, IP y nombres de interfaces. Compártelo solo con personal de confianza.'),
+})
+
+
+def command(args, timeout=2):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
+                           env={"PATH": "/usr/bin:/usr/sbin:/bin", "LC_ALL": "C"},
+                           stdin=subprocess.DEVNULL)
+        return r.returncode, r.stdout.strip(), r.stderr
+    except (OSError, subprocess.TimeoutExpired, UnicodeError):
+        return -1, "", ""
+
+
+def ipquery(*args):
+    rc, out, err = command([IP, "-j", *args])
+    if rc:
+        if any(s in err.lower() for s in ("unreachable", "no route", "prohibit")):
+            return []
+        return None
+    try:
+        value = json.loads(out)
+        return value if isinstance(value, list) else None
+    except ValueError:
+        return None
+
+
+def ppps():
+    try:
+        return {p.name for p in Path("/sys/class/net").glob("ppp[0-9]*")
+                if re.fullmatch("ppp[0-9]+", p.name)}
+    except OSError:
+        return set()
+
+
+def dns_config():
+    try:
+        raw = Path("/etc/resolv.conf").read_text(errors="replace")
+    except OSError:
+        return "uncertain", []
+    servers = []
+    for addr in re.findall(r"(?m)^\s*nameserver\s+([^\s#;]+)", raw):
+        try:
+            servers.append(ipaddress.ip_address(addr))
+        except ValueError:
+            pass
+    if not servers:
+        return "emptydns", []
+    status = "localdns" if all(a.is_loopback for a in servers) else "configured"
+    details = [str(a) for a in servers]
+    if status == "localdns" and os.path.isfile("/usr/bin/resolvectl"):
+        rc, output, _ = command(["/usr/bin/resolvectl", "dns"])
+        if not rc:
+            for word in output.split():
+                try:
+                    addr = ipaddress.ip_address(word.split("#")[0])
+                    if not addr.is_loopback and str(addr) not in details:
+                        details.append(str(addr))
+                except ValueError:
+                    pass
+    return status, details
+
+
+def inspect_local(live, device, previous):
+    rows = {"tunnel": "active" if live else "inactive", "interface": "inactive"}
+    detail = {}
+    if live:
+        if not device:
+            candidates = ppps() - previous
+            device = next(iter(candidates)) if len(candidates) == 1 else ""
+        links = ipquery("addr", "show") if device else None
+        rows["interface"] = "uncertain" if links is None else "absent"
+        for link in links or []:
+            if link.get("ifname") != device:
+                continue
+            detail["interface"] = device
+            if "UP" in link.get("flags", []) and any(
+                    a.get("family") == "inet" and a.get("local") for a in link.get("addr_info", [])):
+                rows["interface"] = "present"
+    for key, addr in SAMPLES.items():
+        route = ipquery("-6" if ":" in addr else "-4", "route", "get", addr)
+        dev = route[0].get("dev") if route else None
+        detail[key] = addr + " → " + (dev or "—")
+        if not dev:
+            rows[key] = "noroute" if route == [] else "uncertain"
+        elif not live:
+            rows[key] = "route"
+        elif not device:
+            rows[key] = "uncertain"
+        else:
+            rows[key] = "via" if dev == device else "outside"
+    rows["dns"], servers = dns_config()
+    detail["dns"] = ", ".join(servers[:6]) or "—"
+    if not live:
+        state, reason = "off", "noapp"
+    elif rows["interface"] == "absent":
+        state, reason = "limited", "badif"
+    elif rows["usp"] in ("outside", "noroute"):
+        state, reason = "limited", "badroute"
+    elif rows["dns"] == "emptydns":
+        state, reason = "limited", "baddns"
+    elif rows["interface"] != "present" or rows["usp"] != "via" or rows["dns"] == "uncertain":
+        state, reason = "unknownvpn", "unsure"
+    else:
+        state, reason = "okvpn", "good"
+    return state, reason, rows, detail
+
+
+def external(kind, device=""):
+    # No redirects, saved credentials, proxy environment, or shell commands.
+    curl = ["/usr/bin/curl", "-q", "--silent", "--proto", "=https", "--max-time", "7"]
+    if kind == "web":
+        rc, addresses, _ = command(["/usr/bin/getent", "ahosts", "www.usp.br"], 6)
+        if rc or not addresses:
+            return "dnsfail", ""
+        rc, raw, _ = command(curl + ["-I", "-o", "/dev/null", "-w", "%{http_code} %{remote_ip}",
+                                    "https://www.usp.br/"], 9)
+        if rc or not re.fullmatch("[2-5][0-9]{2} [0-9a-fA-F:.]+", raw):
+            return "webfail", ""
+        addr = raw.split()[1]
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            return "webfail", ""
+        if device:
+            route = ipquery("-6" if ip.version==6 else "-4","route","get",str(ip))
+            if route and route[0].get("dev"):
+                return ("webvia" if route[0]["dev"]==device else "webout"), ""
+        return "webok", ""
+    if kind == "public":
+        rc, raw, _ = command(curl + ["--fail", "--max-filesize", "128", "https://api64.ipify.org/"], 9)
+        if not rc:
+            try:
+                ip = ipaddress.ip_address(raw)
+                if ip.is_global and "%" not in raw:
+                    return "iplabel", str(ip)
+            except ValueError:
+                pass
+        return "ipfail", ""
+    raise ValueError(kind)
+
+
 class VPN(Gtk.Application):
+    diag = None
+    result = None
+    device = ""
+    previous = frozenset()
+    generation = 0
+    running = False
+    pending = False
+    failure = None
+    last_time = ""
+    remote = None
+    remote_busy = False
+
+    def start_monitor(self):
+        self.last_wake = time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()
+        self.next_check = 0
+        self.network = Gio.NetworkMonitor.get_default()
+        self.network.connect("network-changed", self.network_changed)
+
+    restarting = False
+
+    def network_changed(self, *_):
+        if self.started is not None or self.diag:
+            # A newly created tunnel also generates network events.
+            # Refresh local evidence without reverting the tray to "connecting".
+            self.reset_checks()
+            self.next_check = time.monotonic() + 2
+
+    def monitor(self):
+        wake = time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()
+        resumed = abs(wake - self.last_wake) > 2
+        self.last_wake = wake
+        if self.started is None and not self.diag:
+            return
+        if resumed:
+            self.network_changed()
+        if time.monotonic() >= self.next_check:
+            self.scan()
+
+    def restart(self, *_):
+        if self.stopping or self.exiting:
+            return
+        if self.diag:
+            self.diag.destroy()
+        self.win.present()
+        if self.proc:
+            self.restarting = True
+            self.stop()
+        elif valid(self.number.get_text().strip()):
+            self.toggle()
+        else:
+            self.number.grab_focus()
+
+    def reset_checks(self):
+        self.generation += 1
+        self.result = self.failure = self.remote = None
+        self.running = self.pending = self.remote_busy = False
+        self.next_check = 0
+        self.paint()
+
+    def scan(self, *_):
+        if self.running:
+            return
+        self.running = True
+        self.next_check = time.monotonic() + 45
+        stamp = self.generation
+        args = (self.started is not None, self.device, self.previous)
+        def worker():
+            try:
+                data = inspect_local(*args)
+            except Exception:
+                data = ("unknownvpn", "unsure", dict.fromkeys(ROWS, "uncertain"), {})
+            GLib.idle_add(self.scanned, stamp, data)
+        self.paint()
+        threading.Thread(target=worker, daemon=True).start()
+
+    def scanned(self, stamp, data):
+        if stamp != self.generation:
+            return
+        self.running = False
+        state, reason, rows, detail = data
+        if self.started is not None and self.state in LIVE:
+            if not self.device and detail.get("interface"):
+                self.device = detail["interface"]
+            if state != "okvpn" and self.failure != reason:
+                self.failure = reason
+                self.next_check = time.monotonic() + 3
+                self.pending = True
+                self.paint()
+                return
+            self.failure = reason if state != "okvpn" else None
+            old = self.state
+            self.status(state)
+            if old != state and not (old == "on" and state == "okvpn"):
+                self.notify(state)
+                if state != "okvpn" and not self.diag:
+                    self.win.present()
+        self.pending = False
+        self.result = data
+        self.last_time = time.strftime("%H:%M:%S")
+        self.paint()
+
+    def guide(self, widget=None):
+        d = Gtk.Dialog(title=self.tr("guide"), transient_for=self.diag or self.win,
+                       modal=True, destroy_with_parent=True)
+        d.set_default_size(510, 480)
+        d.add_button(self.tr("close"), Gtk.ResponseType.CLOSE)
+        d.connect("response", lambda win, *_: win.destroy())
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        d.get_content_area().pack_start(scroll, True, True, 0)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=20)
+        scroll.add(box)
+        sections = [("startguide","starttext"),("admin","admintext"),("panel","paneltext"),
+                    ("reading",None),("papers","papertext"),("drops","droptext"),("privacy","privacytext")]
+        for i,(heading, body) in enumerate(sections):
+            part = Gtk.Expander(label=self.tr(heading))
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=10)
+            for k in ([body] if body else [*ROWS,"web","public"]):
+                if not body:
+                    lbl = Gtk.Label(xalign=0)
+                    lbl.set_markup("<b>"+GLib.markup_escape_text(self.tr(k))+"</b>")
+                    inner.add(lbl)
+                inner.add(Gtk.Label(label=self.tr(k if body else "tip_"+k), xalign=0,
+                                    max_width_chars=50, wrap=True, selectable=True))
+            part.add(inner)
+            part.set_expanded(i == 0)
+            box.add(part)
+        d.show_all()
+        d.present()
+
+    def open_diag(self, item=None):
+        if self.diag:
+            self.diag.present()
+            return
+        d = self.diag = Gtk.Dialog(title=self.tr("diagnose"), transient_for=self.win,
+                                   modal=True, destroy_with_parent=True, resizable=True)
+        d.set_default_size(530, 570)
+        d.add_button(self.tr("close"), Gtk.ResponseType.CLOSE)
+        d.connect("response", lambda dialog, *_: dialog.destroy())
+        d.connect("destroy", self.closed_diag)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        d.get_content_area().pack_start(scroll, True, True, 0)
+        area = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=11, margin=18)
+        scroll.add(area)
+        self.headline = Gtk.Label(xalign=0)
+        area.add(self.headline)
+        self.headline.set_line_wrap(True)
+        self.headline.set_max_width_chars(38)
+        self.explain = Gtk.Label(wrap=True, xalign=0, max_width_chars=54)
+        area.add(self.explain)
+        area.add(Gtk.Separator())
+        self.values = {}
+        more = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8,margin_top=8)
+        for name in ("tunnel","interface","usp","dns","v4","v6"):
+            line = Gtk.Box(spacing=14)
+            line.pack_start(Gtk.Label(label=self.tr(name), xalign=0), True, True, 0)
+            value = self.values[name] = Gtk.Label(xalign=1)
+            line.pack_end(value, False, False, 0)
+            line.set_tooltip_text(self.tr("tip_"+name))
+            (more if name in ("v4","v6") else area).add(line)
+        area.add(Gtk.Separator())
+        scope = Gtk.Label(label=self.tr("scope"), xalign=0, wrap=True, max_width_chars=54)
+        scope.get_style_context().add_class("dim-label")
+        area.add(scope)
+        self.expander = Gtk.Expander(label=self.tr("technical"))
+        self.technical = Gtk.Label(xalign=0, selectable=True, wrap=True, max_width_chars=52)
+        more.add(self.technical)
+        self.expander.add(more)
+        area.add(self.expander)
+        self.retry = Gtk.Button(label=self.tr("reconnect"))
+        self.retry.connect("clicked",self.restart)
+        self.retry.set_no_show_all(True)
+        area.add(self.retry)
+        self.actions = {}
+        for pair in (("again","copy"), ("web","public")):
+            if pair[0] == "web":
+                area.add(Gtk.Label(label=self.tr("manual"), xalign=0))
+            buttons = Gtk.Box(spacing=8, homogeneous=True)
+            for action in pair:
+                btn = self.actions[action] = Gtk.Button(label=self.tr(action))
+                if action == "again":
+                    btn.connect("clicked", self.scan)
+                elif action == "copy":
+                    btn.connect("clicked", self.copy_report)
+                else:
+                    btn.set_tooltip_text(self.tr("tip_"+action))
+                    btn.connect("clicked", self.ask_external, action)
+                buttons.add(btn)
+            area.add(buttons)
+        self.extra = Gtk.Label(wrap=True, selectable=True, xalign=0, max_width_chars=52)
+        area.add(self.extra)
+        self.note = Gtk.Label(xalign=0)
+        area.add(self.note)
+        self.remote = None
+        self.result = None
+        self.paint()
+        d.show_all()
+        d.present()
+        self.scan()
+
+    def closed_diag(self, *_):
+        self.diag = None
+        self.remote = None
+        self.remote_busy = False
+
+    def paint(self):
+        if not self.diag:
+            return
+        waiting = self.running or self.pending or not self.result
+        self.retry.set_visible(self.state in ("unknownvpn","limited","lost") and not self.stopping)
+        self.retry.set_sensitive(not self.remote_busy)
+        title = self.tr("checking") if waiting else self.tr(self.result[0]) + "  ·  " + self.last_time
+        self.headline.set_markup("<b>" + GLib.markup_escape_text(title) + "</b>")
+        self.explain.set_text("" if waiting else self.tr(self.result[1]))
+        for key, widget in self.values.items():
+            widget.set_text("…" if waiting else self.tr(self.result[2][key]))
+        details = {} if waiting else dict(self.result[3])
+        self.technical.set_text("\n".join(self.tr(k)+"  ·  "+v for k,v in details.items()))
+        self.actions["again"].set_sensitive(not self.running)
+        self.actions["copy"].set_sensitive(not waiting)
+        for key in ("web", "public"):
+            self.actions[key].set_sensitive(not self.remote_busy)
+        if self.remote_busy:
+            self.extra.set_text(self.tr("checking"))
+        elif self.remote:
+            k, val = self.remote
+            self.extra.set_text(self.tr(k) + ("  ·  "+val if val else ""))
+        else:
+            self.extra.set_text("")
+        self.note.set_text("")
+
+    def report(self):
+        # Allowlist translated statuses only. Never include identifiers or raw command output.
+        state, reason, rows, _ = self.result
+        lines = ["VPN USP " + VERSION, self.tr(state), self.tr(reason)]
+        lines.extend(self.tr(k) + " — " + self.tr(rows[k]) for k in ROWS)
+        if self.remote and self.remote[0] in ("webok","webvia","webout","dnsfail","webfail"):
+            lines.append(self.tr(self.remote[0]))
+        return "\n".join(lines)
+
+    def copy_report(self, *_):
+        if self.result and not self.pending:
+            clip = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clip.set_text(self.report(), -1)
+            self.note.set_text(self.tr("copied"))
+
+    def ask_external(self, button, kind):
+        if self.remote_busy:
+            return
+        owner, stamp = self.diag, self.generation
+        d = Gtk.MessageDialog(transient_for=owner, modal=True, destroy_with_parent=True,
+                              message_type=Gtk.MessageType.QUESTION, text=self.tr(kind))
+        d.format_secondary_text(self.tr("ipask" if kind == "public" else "webask"))
+        d.add_buttons(self.tr("cancel"), Gtk.ResponseType.CANCEL, self.tr("allow"), Gtk.ResponseType.OK)
+        d.set_default_response(Gtk.ResponseType.CANCEL)
+        allowed = d.run() == Gtk.ResponseType.OK
+        d.destroy()
+        if not allowed or owner is not self.diag or stamp != self.generation:
+            return
+        device = self.device if self.started is not None else ""
+        self.remote_busy = True
+        self.paint()
+        def finish(result):
+            if self.diag is owner and stamp == self.generation:
+                self.remote_busy = False
+                self.remote = result
+                self.paint()
+        def worker():
+            GLib.idle_add(finish, external(kind,device))
+        threading.Thread(target=worker, daemon=True).start()
+
+
     proc = dialog = started = None
     stopping = exiting = False
     state = "off"
@@ -154,7 +656,7 @@ class VPN(Gtk.Application):
         self.image = Gtk.Image()
         box.add(self.image)
         title = Gtk.Label()
-        title.set_markup("<big><b>VPN USP</b></big>  <small>1.3.0</small>")
+        title.set_markup("<big><b>VPN USP</b></big>")
         box.add(title)
         self.label = Gtk.Label(wrap=True, max_width_chars=35, justify=Gtk.Justification.CENTER)
         box.add(self.label)
@@ -171,6 +673,9 @@ class VPN(Gtk.Application):
         self.button.get_style_context().add_class("suggested-action")
         self.button.connect("clicked", self.toggle)
         box.add(self.button)
+        self.health_button = Gtk.Button(label=self.tr("diagnose"))
+        self.health_button.connect("clicked", self.open_diag)
+        box.add(self.health_button)
         self.init_tray()
         self.build_menu()
         self.number.connect("changed", self.changed)
@@ -181,6 +686,7 @@ class VPN(Gtk.Application):
         self.win.show_all()
         self.button.grab_default()
         self.number.grab_focus()
+        self.start_monitor()
         GLib.timeout_add_seconds(1, self.tick)
 
     def saved(self):
@@ -224,7 +730,7 @@ class VPN(Gtk.Application):
             menu.append(item)
         menu.show_all()
         self.options = Gtk.MenuItem()
-        self.bar.append(self.options)
+        self.bar.insert(self.options,0)
         menu = Gtk.Menu()
         self.options.set_submenu(menu)
         self.appearance = Gtk.MenuItem()
@@ -255,9 +761,17 @@ class VPN(Gtk.Application):
         self.leave.connect("activate", self.exit_app)
         menu.append(self.leave)
         menu.show_all()
+        self.help_item = Gtk.MenuItem()
+        self.bar.append(self.help_item)
+        menu = Gtk.Menu()
+        self.help_item.set_submenu(menu)
+        self.guide_item = Gtk.MenuItem()
+        self.guide_item.connect("activate", self.guide)
+        menu.append(self.guide_item)
         self.about_item = Gtk.MenuItem()
         self.about_item.connect("activate", self.about)
-        self.bar.append(self.about_item)
+        menu.append(self.about_item)
+        menu.show_all()
 
     def apply_theme(self):
         # Process-local GTK settings. Release both overrides when following Cinnamon.
@@ -312,6 +826,9 @@ class VPN(Gtk.Application):
                             (self.about_item, "about"), (self.field, "number"),
                             (self.save, "save"), (self.alert, "alerts"), (self.forget, "forget")):
             widget.set_label(self.tr(key))
+        self.help_item.set_label(self.tr("help"))
+        self.guide_item.set_label(self.tr("guide"))
+        self.health_button.set_label(self.tr("diagnose"))
         self.appearance.set_label(self.tr("appearance"))
         for key, item in self.theme_items.items():
             item.set_label(self.tr(key))
@@ -320,26 +837,30 @@ class VPN(Gtk.Application):
 
     def status(self, key):
         self.state = key
-        mode = "wait" if key in WAIT else "on" if key == "on" else "off"
+        mode = "wait" if key in WAIT else "on" if key in LIVE else "off"
         if mode != "on":
             self.started = None
-        icon = ICON + "-" + mode
+        visual = {"limited":"warn", "unknownvpn":"warn","lost":"warn"}.get(key, mode)
+        icon = ICON + "-" + visual
         self.image.set_from_icon_name(icon, Gtk.IconSize.DIALOG)
         # Let the panel's symbolic palette determine the foreground color.
-        symbolic = icon + "-symbolic"
+        symbolic = ICON + "-v14-" + visual + "-symbolic"
         if self.native_tray:
             self.tray.set_icon_name(symbolic)
         else:
             self.tray.set_from_icon_name(symbolic)
         self.update_text()
-        self.button.set_label(self.tr({"on": "disconnect", "wait": "cancel", "off": "connect"}[mode]))
+        self.button.set_label(self.tr("reconnect" if key=="lost" else {"on": "disconnect", "wait": "cancel", "off": "connect"}[mode]))
         self.number.set_sensitive(mode == "off")
         self.save.set_sensitive(mode == "off")
         self.forget.set_sensitive(mode == "off" and bool(self.saved()))
         self.leave.set_label(self.tr("disconnect_quit" if self.proc else "quit"))
         self.button.set_sensitive(not self.stopping)
+        ready = mode != "wait"
+        self.health_button.set_sensitive(ready)
+        self.tray_items[2].set_sensitive(ready)
         for item, text in zip(self.tray_items, (self.tr("open"), self.button.get_label(),
-                                               self.tr("about"), self.leave.get_label())):
+                                               self.tr("diagnose"), self.tr("about"), self.leave.get_label())):
             item.set_label(text)
         self.tray_items[1].set_sensitive(not self.stopping)
 
@@ -351,6 +872,7 @@ class VPN(Gtk.Application):
         self.tray.set_tooltip_text(APP + " · " + msg)
 
     def tick(self):
+        self.monitor()
         if self.started is not None:
             self.update_text()
         return True
@@ -358,7 +880,7 @@ class VPN(Gtk.Application):
     def init_tray(self):
         self.menu = Gtk.Menu()
         self.tray_items = []
-        for callback in (lambda *_: self.activate(), self.toggle, self.about, self.exit_app):
+        for callback in (lambda *_: self.activate(), self.toggle, self.open_diag, self.about, self.exit_app):
             item = Gtk.MenuItem()
             item.connect("activate", callback)
             self.menu.append(item)
@@ -401,6 +923,7 @@ class VPN(Gtk.Application):
     def stop(self):
         self.stopping = True
         self.status("stopping")
+        self.reset_checks()
         if self.dialog:
             self.dialog.response(Gtk.ResponseType.CANCEL)
         try:
@@ -414,11 +937,18 @@ class VPN(Gtk.Application):
         if self.proc:
             return self.stop()
         number = self.number.get_text().strip()
+        if self.state=="lost" and not number:
+            self.win.present()
+            self.number.grab_focus()
+            return
         if not valid(number):
             self.win.present()
             self.status("config")
             self.number.grab_focus()
             return
+        self.reset_checks()
+        self.device = ""
+        self.previous = ppps()
         try:
             self.proc = subprocess.Popen(
                 ["/usr/bin/pkexec", "--disable-internal-agent", "/usr/lib/vpn-usp/connect"],
@@ -433,7 +963,9 @@ class VPN(Gtk.Application):
         result = "failed"
         for line in p.stdout:
             code = line.decode(errors="replace").strip()
-            if code in ERRORS:
+            if re.fullmatch(r"device ppp[0-9]{1,10}", code):
+                GLib.idle_add(self.event, p, code)
+            elif code in ERRORS:
                 result = code
             elif code in ("account", "password", "up"):
                 GLib.idle_add(self.event, p, code)
@@ -442,15 +974,18 @@ class VPN(Gtk.Application):
         GLib.idle_add(self.done, p, result)
 
     def notify(self, key):
-        if not self.alerts and key in ("on", "off"):
+        if not self.alerts and key in ("on", "okvpn", "off"):
             return
         try:
-            subprocess.Popen(["/usr/bin/notify-send", "-i", ICON, APP, self.tr(key)])
+            subprocess.Popen(["/usr/bin/notify-send", "-i", ICON, APP, self.tr(key) + (" · " + self.tr("warnhint") if key in ("limited", "unknownvpn") else "")])
         except OSError:
             pass
 
     def event(self, p, code):
         if self.proc is not p or self.stopping:
+            return
+        if code.startswith("device "):
+            self.device = code.split()[1]
             return
         if code == "account":
             # Only send the account through the private pipe after authorization.
@@ -464,8 +999,10 @@ class VPN(Gtk.Application):
             if self.save.get_active():
                 self.store("numero", self.number.get_text().strip())
             self.started = time.monotonic()
+            self.reset_checks()
             self.status("on")
             self.notify("on")
+            self.scan()
             if self.tray_available():
                 self.win.hide()
             else:
@@ -518,13 +1055,20 @@ class VPN(Gtk.Application):
         if self.exiting:
             self.quit()
             return
+        retry_number = self.number.get_text().strip() if self.restarting else ""
         key = "off" if self.stopping else result
         self.stopping = False
         if not self.save.get_active() and key in ("off", "lost"):
             self.number.set_text(self.saved())
         self.status(key)
-        self.notify(key)
+        self.reset_checks()
         self.win.present()
+        if self.restarting:
+            self.restarting = False
+            self.number.set_text(retry_number)
+            self.toggle()
+            return
+        self.notify(key)
 
 
 if __name__ == "__main__":
